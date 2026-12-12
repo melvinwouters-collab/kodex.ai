@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="nl" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KODEX.AI — Live Discord Bot Builder</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-[#0b0d14] text-slate-100 font-sans min-h-screen flex flex-col">
+
+  <!-- Topbar -->
+  <header class="border-b border-slate-800 bg-[#111420] px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-lg bg-indigo-600 flex items-center justify-center font-black text-white">K</div>
+      <div>
+        <h1 class="font-bold text-lg leading-none">KODEX.AI <span class="text-xs text-indigo-400 font-normal">LIVE ENGINE</span></h1>
+        <p id="botTag" class="text-xs text-slate-400 mt-0.5">Niet verbonden met Discord</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-3">
+      <span id="statusBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-slate-800 text-slate-400">OFFLINE</span>
+      <button onclick="startBot()" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-sm font-semibold">▶ Start Bot</button>
+      <button onclick="stopBot()" class="px-4 py-2 rounded-lg bg-rose-600/20 text-rose-400 hover:bg-rose-600/30 text-sm font-semibold">■ Stop</button>
+      <a id="inviteBtn" href="#" target="_blank" class="hidden px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-sm font-semibold">
+        + Zet in Discord
+      </a>
+    </div>
+  </header>
+
+  <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5 p-6 max-w-[1600px] w-full mx-auto">
+
+    <!-- Links: Instellingen + AI Bouwer -->
+    <section class="lg:col-span-4 space-y-5">
+      <!-- Token Box -->
+      <div class="bg-[#111420] border border-slate-800 rounded-xl p-5 space-y-3">
+        <h2 class="font-bold text-sm uppercase tracking-wider text-slate-400">1. Discord Koppeling</h2>
+        <input id="discordToken" type="password" placeholder="Plak je Discord Bot Token..." class="w-full bg-[#0b0d14] border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-indigo-500" />
+        <input id="geminiKey" type="password" placeholder="Optioneel: Gemini API Key (voor slimme AI)" class="w-full bg-[#0b0d14] border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-indigo-500" />
+        <p class="text-xs text-slate-500">Na het klikken op <b>Start Bot</b> verschijnt bovenaan automatisch de blauwe knop <b>+ Zet in Discord</b>.</p>
+      </div>
+
+      <!-- AI Builder -->
+      <div class="bg-[#111420] border border-slate-800 rounded-xl p-5 space-y-3">
+        <h2 class="font-bold text-sm uppercase tracking-wider text-indigo-400">2. AI Bot Architect</h2>
+        <textarea id="aiPrompt" rows="3" placeholder="Bijv: Maak een /ticket commando dat een mooi blauw embed stuurt met uitleg..." class="w-full bg-[#0b0d14] border border-slate-700 rounded-lg p-3 text-sm focus:outline-none focus:border-indigo-500"></textarea>
+        <button id="aiBtn" onclick="buildWithAI()" class="w-full py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 font-semibold text-sm">
+          ✨ Laat AI script bouwen & direct live zetten
+        </button>
+      </div>
+
+      <!-- Live Telemetry (RAM & CPU) -->
+      <div class="bg-[#111420] border border-slate-800 rounded-xl p-5 space-y-4">
+        <h2 class="font-bold text-sm uppercase tracking-wider text-slate-400">Live Hosting Telemetry</h2>
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div class="bg-[#0b0d14] p-3 rounded-lg border border-slate-800">
+            <div class="text-xs text-slate-400">RAM</div>
+            <div id="ramVal" class="text-lg font-bold text-indigo-400">0 MB</div>
+          </div>
+          <div class="bg-[#0b0d14] p-3 rounded-lg border border-slate-800">
+            <div class="text-xs text-slate-400">CPU</div>
+            <div id="cpuVal" class="text-lg font-bold text-emerald-400">0%</div>
+          </div>
+          <div class="bg-[#0b0d14] p-3 rounded-lg border border-slate-800">
+            <div class="text-xs text-slate-400">PING</div>
+            <div id="pingVal" class="text-lg font-bold text-amber-400">0 ms</div>
+          </div>
+        </div>
+        <canvas id="ramChart" height="120"></canvas>
+      </div>
+    </section>
+
+    <!-- Rechts: Script Editor + Console -->
+    <section class="lg:col-span-8 flex flex-col gap-5">
+      <!-- Script Panel -->
+      <div class="bg-[#111420] border border-slate-800 rounded-xl p-5 flex-1 flex flex-col">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="font-bold text-sm uppercase tracking-wider text-slate-400">Bot Scripts Panel</h2>
+          <button onclick="saveCurrentScript()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold">💾 Opslaan & Sync</button>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 flex-1">
+          <div id="fileList" class="md:col-span-4 space-y-1.5 border-r border-slate-800 pr-3"></div>
+          <div class="md:col-span-8 flex flex-col gap-2">
+            <div class="flex gap-2">
+              <input id="editName" placeholder="command naam" class="w-1/3 bg-[#0b0d14] border border-slate-700 rounded px-2.5 py-1.5 text-xs" />
+              <input id="editDesc" placeholder="omschrijving" class="w-2/3 bg-[#0b0d14] border border-slate-700 rounded px-2.5 py-1.5 text-xs" />
+            </div>
+            <textarea id="codeEditor" rows="11" class="flex-1 w-full bg-[#080a10] text-emerald-300 font-mono text-xs p-3 rounded-lg border border-slate-800 focus:outline-none"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live Console -->
+      <div class="bg-[#080a10] border border-slate-800 rounded-xl p-4 h-52 flex flex-col">
+        <div class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Live Server & Discord Console</div>
+        <div id="consoleBox" class="flex-1 overflow-y-auto font-mono text-xs space-y-1 text-slate-300"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    let allScripts = {};
+    let activeFile = null;
+
+    // Grafiek voor RAM
+    const ctx = document.getElementById('ramChart').getContext('2d');
+    const ramChart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: Array(20).fill(''),
+        datasets: [{ label: 'RAM (MB)', data: Array(20).fill(0), borderColor: '#6366f1', backgroundColor: 'rgba(99,102,241,0.15)', fill: true, tension: 0.35, pointRadius: 0 }]
+      },
+      options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, grid: { color: '#1e293b' } }, x: { display: false } } }
+    });
+
+    async function loadScripts() {
+      const res = await fetch('/api/scripts');
+      allScripts = await res.json();
+      const list = document.getElementById('fileList');
+      list.innerHTML = '';
+      Object.keys(allScripts).forEach(file => {
+        const btn = document.createElement('button');
+        btn.className = `w-full text-left px-3 py-2 rounded-lg text-xs font-mono flex justify-between ${activeFile === file ? 'bg-indigo-600 text-white' : 'bg-[#0b0d14] text-slate-300 hover:bg-slate-800'}`;
+        btn.innerHTML = `<span>📄 ${file}</span><span class="opacity-60">/${allScripts[file].name}</span>`;
+        btn.onclick = () => selectScript(file);
+        list.appendChild(btn);
+      });
+      if (!activeFile && Object.keys(allScripts).length) selectScript(Object.keys(allScripts)[0]);
+    }
+
+    function selectScript(file) {
+      activeFile = file;
+      const s = allScripts[file];
+      document.getElementById('editName').value = s.name;
+      document.getElementById('editDesc').value = s.description;
+      document.getElementById('codeEditor').value = s.code;
+      loadScripts();
+    }
+
+    async function saveCurrentScript() {
+      if (!activeFile) return;
+      await fetch('/api/scripts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          filename: activeFile,
+          name: document.getElementById('editName').value,
+          description: document.getElementById('editDesc').value,
+          code: document.getElementById('codeEditor').value
+        })
+      });
+      loadScripts();
+    }
+
+    async function startBot() {
+      const token = document.getElementById('discordToken').value.trim();
+      const res = await fetch('/api/bot/start', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token })
+      });
+      const data = await res.json();
+      if (data.error) alert(data.error);
+    }
+
+    async function stopBot() {
+      await fetch('/api/bot/stop', { method: 'POST' });
+    }
+
+    async function buildWithAI() {
+      const btn = document.getElementById('aiBtn');
+      const prompt = document.getElementById('aiPrompt').value.trim();
+      const geminiKey = document.getElementById('geminiKey').value.trim();
+      if (!prompt) return;
+      btn.disabled = true;
+      btn.textContent = '⏳ AI schrijft script...';
+      const res = await fetch('/api/ai-build', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt, geminiKey })
+      });
+      const data = await res.json();
+      btn.disabled = false;
+      btn.textContent = '✨ Laat AI script bouwen & direct live zetten';
+      if (data.ok) {
+        document.getElementById('aiPrompt').value = '';
+        activeFile = data.generated.filename;
+        await loadScripts();
+        selectScript(activeFile);
+      }
+    }
+
+    async function pollStats() {
+      try {
+        const res = await fetch('/api/stats');
+        const d = await res.json();
+        document.getElementById('ramVal').textContent = `${d.ramMb} MB`;
+        document.getElementById('cpuVal').textContent = `${d.cpuPercent}%`;
+        document.getElementById('pingVal').textContent = `${d.ping} ms`;
+
+        const badge = document.getElementById('statusBadge');
+        badge.textContent = d.status;
+        badge.className = `px-3 py-1 rounded-full text-xs font-bold ${
+          d.status === 'ONLINE' ? 'bg-emerald-500/20 text-emerald-400' :
+          d.status === 'STARTING' ? 'bg-amber-500/20 text-amber-400' : 'bg-slate-800 text-slate-400'
+        }`;
+
+        const inviteBtn = document.getElementById('inviteBtn');
+        if (d.status === 'ONLINE' && d.bot.inviteUrl) {
+          document.getElementById('botTag').textContent = `${d.bot.tag} • ${d.bot.guilds} server(s)`;
+          inviteBtn.href = d.bot.inviteUrl;
+          inviteBtn.classList.remove('hidden');
+        } else {
+          inviteBtn.classList.add('hidden');
+        }
+
+        ramChart.data.datasets[0].data.push(d.ramMb);
+        ramChart.data.datasets[0].data.shift();
+        ramChart.update('none');
+
+        const box = document.getElementById('consoleBox');
+        box.innerHTML = d.logs.map(l => `<div><span class="text-slate-500">[${l.time}]</span> <span class="text-indigo-400">[${l.level}]</span> ${l.message}</div>`).join('');
+        box.scrollTop = box.scrollHeight;
+      } catch (_) {}
+    }
+
+    loadScripts();
+    setInterval(pollStats, 2000);
+  </script>
+</body>
+</html>
