@@ -1,0 +1,1786 @@
+<!DOCTYPE html>
+<html lang="nl" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KODEX.AI — AI Bot Builder & Hosting Panel</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        bg: '#09090b',
+                        panel: '#111114',
+                        panelHover: '#16161b',
+                        borderSubtle: '#1f1f25',
+                        accent: '#6366f1',
+                        accentHover: '#4f46e5',
+                        emeraldStatus: '#10b981',
+                        discordBg: '#313338',
+                        discordSidebar: '#2b2d31',
+                        discordInput: '#383a40'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'monospace']
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #09090b;
+            color: #e4e4e7;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+        }
+        /* Custom subtiele dark-mode scrollbars */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #09090b; }
+        ::-webkit-scrollbar-thumb { background: #27272a; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #3f3f46; }
+
+        .code-editor-area {
+            font-family: 'JetBrains Mono', monospace;
+            tab-size: 2;
+            line-height: 1.6;
+        }
+        .line-numbers {
+            font-family: 'JetBrains Mono', monospace;
+            line-height: 1.6;
+            user-select: none;
+        }
+        @keyframes pulse-dot {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(1.2); }
+        }
+        .status-pulse {
+            animation: pulse-dot 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+    </style>
+</head>
+<body class="h-screen flex flex-col overflow-hidden selection:bg-indigo-500/30 selection:text-indigo-200">
+
+    <!-- ==================== BOVENBALK (TOP HEADER) ==================== -->
+    <header class="h-14 shrink-0 bg-panel border-b border-borderSubtle px-3 sm:px-5 flex items-center justify-between gap-3 z-30">
+        <!-- Links: Mobiel menu + Logo + Actieve Bot -->
+        <div class="flex items-center gap-3 min-w-0">
+            <button id="mobile-sidebar-btn" class="lg:hidden p-2 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition" aria-label="Menu">
+                <i data-lucide="menu" class="w-5 h-5"></i>
+            </button>
+            <div class="flex items-center gap-2.5 shrink-0">
+                <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center shadow-lg shadow-indigo-500/20">
+                    <i data-lucide="cpu" class="w-4 h-4 text-white"></i>
+                </div>
+                <span class="font-bold tracking-tight text-white text-base hidden sm:inline">KODEX<span class="text-indigo-400">.AI</span></span>
+            </div>
+
+            <span class="text-zinc-700 hidden sm:inline">/</span>
+
+            <!-- Actieve Bot & Runtime Badge -->
+            <div class="flex items-center gap-2 min-w-0">
+                <span id="header-bot-name" class="font-semibold text-sm text-zinc-100 truncate">NovaGuard Pro</span>
+                <span id="header-runtime-badge" class="hidden md:inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-mono bg-zinc-800/90 text-indigo-300 border border-zinc-700/70">Node.js 20</span>
+                <!-- Status Pill -->
+                <span id="header-status-pill" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-zinc-800 text-zinc-400 border border-zinc-700">
+                    <span id="header-status-dot" class="w-2 h-2 rounded-full bg-zinc-500"></span>
+                    <span id="header-status-text">OFFLINE</span>
+                </span>
+            </div>
+        </div>
+
+        <!-- Midden/Rechts: Live Telemetry Mini-Pill + Power Controls + Export -->
+        <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+            <!-- Live RAM & CPU Mini-Pill -->
+            <div class="hidden xl:flex items-center gap-3 px-3 py-1.5 rounded-lg bg-bg border border-borderSubtle text-xs font-mono">
+                <div class="flex items-center gap-1.5">
+                    <span class="text-zinc-500">RAM</span>
+                    <span id="mini-ram" class="text-indigo-400 font-semibold">0 MB</span>
+                </div>
+                <span class="text-zinc-700">|</span>
+                <div class="flex items-center gap-1.5">
+                    <span class="text-zinc-500">CPU</span>
+                    <span id="mini-cpu" class="text-emerald-400 font-semibold">0.0%</span>
+                </div>
+            </div>
+
+            <!-- Power Controls -->
+            <div class="flex items-center bg-bg p-1 rounded-lg border border-borderSubtle gap-1">
+                <button id="btn-power-start" onclick="powerAction('start')" title="Start Bot" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500 hover:text-white transition">
+                    <i data-lucide="play" class="w-3.5 h-3.5"></i>
+                    <span class="hidden sm:inline">Start</span>
+                </button>
+                <button id="btn-power-restart" onclick="powerAction('restart')" title="Herstart Bot" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium text-amber-400 hover:bg-amber-500/20 transition">
+                    <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i>
+                    <span class="hidden md:inline">Herstart</span>
+                </button>
+                <button id="btn-power-stop" onclick="powerAction('stop')" title="Stop Bot" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium text-rose-400 hover:bg-rose-500/20 transition">
+                    <i data-lucide="square" class="w-3.5 h-3.5"></i>
+                    <span class="hidden sm:inline">Stop</span>
+                </button>
+            </div>
+
+            <!-- Exporteer Bot Knop -->
+            <button onclick="exportCompleteBot()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium transition shadow-sm shadow-indigo-500/20">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                <span class="hidden sm:inline">Exporteer Bot</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- ==================== HOOFD WORKSPACE ==================== -->
+    <div class="flex-1 flex overflow-hidden relative">
+
+        <!-- Mobiele Sidebar Backdrop -->
+        <div id="sidebar-backdrop" class="fixed inset-0 bg-black/60 z-30 hidden lg:hidden" onclick="toggleMobileSidebar()"></div>
+
+        <!-- ==================== LINKER ZIJBALK ==================== -->
+        <aside id="left-sidebar" class="fixed lg:static inset-y-0 left-0 w-64 bg-panel border-r border-borderSubtle flex flex-col justify-between z-40 transform -translate-x-full lg:translate-x-0 transition-transform duration-200">
+            <div class="p-3 space-y-5 overflow-y-auto">
+                <!-- Project Switcher -->
+                <div>
+                    <div class="flex items-center justify-between px-2 mb-2">
+                        <span class="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">Mijn Bots</span>
+                        <button onclick="openNewBotModal()" class="p-1 rounded hover:bg-zinc-800 text-indigo-400 hover:text-indigo-300 transition" title="Nieuwe Bot Maken">
+                            <i data-lucide="plus" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                    <div id="bot-switcher-list" class="space-y-1">
+                        <!-- Dynamisch gevuld -->
+                    </div>
+                </div>
+
+                <!-- Hoofdnavigatie (5 weergaven) -->
+                <div>
+                    <span class="block px-2 mb-2 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">Workspace</span>
+                    <nav class="space-y-1" id="main-nav">
+                        <button data-view="dashboard" onclick="switchView('dashboard')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium bg-indigo-500/15 text-indigo-300 border border-indigo-500/25 transition">
+                            <i data-lucide="activity" class="w-4 h-4"></i>
+                            <span>Dashboard & Telemetry</span>
+                        </button>
+                        <button data-view="ide" onclick="switchView('ide')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/60 border border-transparent transition">
+                            <i data-lucide="code-2" class="w-4 h-4"></i>
+                            <span>AI Builder & Scripts</span>
+                        </button>
+                        <button data-view="sandbox" onclick="switchView('sandbox')" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/60 border border-transparent transition">
+                            <div class="flex items-center gap-3">
+                                <i data-lucide="message-square-code" class="w-4 h-4"></i>
+                                <span>Live Bot Sandbox</span>
+                            </div>
+                            <span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 font-semibold">LIVE</span>
+                        </button>
+                        <button data-view="console" onclick="switchView('console')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/60 border border-transparent transition">
+                            <i data-lucide="terminal" class="w-4 h-4"></i>
+                            <span>Console & Logs</span>
+                        </button>
+                        <button data-view="settings" onclick="switchView('settings')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/60 border border-transparent transition">
+                            <i data-lucide="settings" class="w-4 h-4"></i>
+                            <span>Instellingen & Export</span>
+                        </button>
+                    </nav>
+                </div>
+            </div>
+
+            <!-- Onderkant Zijbalk: Node Status Kaart -->
+            <div class="p-3 border-t border-borderSubtle">
+                <div class="p-3 rounded-xl bg-bg border border-borderSubtle space-y-2">
+                    <div class="flex items-center justify-between text-xs">
+                        <span class="text-zinc-400 flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                            EU-West (AMS-04)
+                        </span>
+                        <span id="sidebar-ping" class="font-mono text-zinc-400">-- ms</span>
+                    </div>
+                    <div class="w-full h-1.5 bg-zinc-800 rounded-full overflow-hidden">
+                        <div id="sidebar-ram-bar" class="h-full bg-indigo-500 transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                    <div class="flex justify-between text-[11px] font-mono text-zinc-500">
+                        <span id="sidebar-ram-text">0 / 512 MB</span>
+                        <span>Pro Node</span>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- ==================== HOOFDINHOUD (5 VIEWS) ==================== -->
+        <main class="flex-1 overflow-hidden bg-bg relative">
+
+            <!-- ================================================================ -->
+            <!-- VIEW 1: DASHBOARD & HOSTING TELEMETRY PANEL (PTERODACTYL-STIJL)  -->
+            <!-- ================================================================ -->
+            <section id="view-dashboard" class="view-section h-full overflow-y-auto p-4 sm:p-6 space-y-6">
+                <!-- Welkomst & Quick Actions -->
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div>
+                        <h1 class="text-xl sm:text-2xl font-bold text-white flex items-center gap-2.5">
+                            <span id="dash-bot-title">NovaGuard Pro</span>
+                            <span id="dash-status-badge" class="text-xs px-2.5 py-0.5 rounded-full bg-zinc-800 text-zinc-400 border border-zinc-700 font-medium">OFFLINE</span>
+                        </h1>
+                        <p class="text-xs sm:text-sm text-zinc-400 mt-1">Realtime hosting telemetry, geheugenbeheer en container-status.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button onclick="optimizeRam()" class="px-3 py-2 rounded-lg bg-panel hover:bg-zinc-800 border border-borderSubtle text-xs font-medium text-indigo-300 flex items-center gap-1.5 transition">
+                            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                            <span>Optimaliseer RAM</span>
+                        </button>
+                        <button onclick="clearCache()" class="px-3 py-2 rounded-lg bg-panel hover:bg-zinc-800 border border-borderSubtle text-xs font-medium text-zinc-300 flex items-center gap-1.5 transition">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            <span>Cache legen</span>
+                        </button>
+                        <button onclick="powerAction('kill')" class="px-3 py-2 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-xs font-medium text-rose-400 flex items-center gap-1.5 transition">
+                            <i data-lucide="skull" class="w-3.5 h-3.5"></i>
+                            <span>Force Kill</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 4 KPI Kaarten -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+                    <!-- Uptime -->
+                    <div class="bg-panel border border-borderSubtle rounded-2xl p-4 flex items-center justify-between">
+                        <div>
+                            <span class="text-xs text-zinc-400 font-medium">Live Uptime</span>
+                            <div id="kpi-uptime" class="text-xl font-mono font-bold text-white mt-1">00:00:00</div>
+                            <span class="text-[11px] text-emerald-400 mt-0.5 block">99.98% SLA</span>
+                        </div>
+                        <div class="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
+                            <i data-lucide="clock" class="w-5 h-5"></i>
+                        </div>
+                    </div>
+
+                    <!-- Gateway Ping -->
+                    <div class="bg-panel border border-borderSubtle rounded-2xl p-4 flex items-center justify-between">
+                        <div>
+                            <span class="text-xs text-zinc-400 font-medium">Discord Gateway Ping</span>
+                            <div id="kpi-ping" class="text-xl font-mono font-bold text-white mt-1">-- ms</div>
+                            <span class="text-[11px] text-zinc-500 mt-0.5 block">Shard #0 • Amsterdam</span>
+                        </div>
+                        <div class="w-10 h-10 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400">
+                            <i data-lucide="wifi" class="w-5 h-5"></i>
+                        </div>
+                    </div>
+
+                    <!-- Schijfruimte -->
+                    <div class="bg-panel border border-borderSubtle rounded-2xl p-4 flex items-center justify-between">
+                        <div>
+                            <span class="text-xs text-zinc-400 font-medium">Schijfruimte (Scripts)</span>
+                            <div id="kpi-storage" class="text-xl font-mono font-bold text-white mt-1">0.0 KB</div>
+                            <span id="kpi-storage-sub" class="text-[11px] text-zinc-500 mt-0.5 block">van 2.0 GB NVMe SSD</span>
+                        </div>
+                        <div class="w-10 h-10 rounded-xl bg-violet-500/10 border border-violet-500/20 flex items-center justify-center text-violet-400">
+                            <i data-lucide="hard-drive" class="w-5 h-5"></i>
+                        </div>
+                    </div>
+
+                    <!-- Commando's & Servers -->
+                    <div class="bg-panel border border-borderSubtle rounded-2xl p-4 flex items-center justify-between">
+                        <div>
+                            <span class="text-xs text-zinc-400 font-medium">Commando's Uitgevoerd</span>
+                            <div id="kpi-cmds" class="text-xl font-mono font-bold text-white mt-1">0</div>
+                            <span id="kpi-servers" class="text-[11px] text-indigo-400 mt-0.5 block">3 actieve servers</span>
+                        </div>
+                        <div class="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400">
+                            <i data-lucide="zap" class="w-5 h-5"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Live Grafieken: RAM & CPU -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                    <!-- RAM Grafiek -->
+                    <div class="bg-panel border border-borderSubtle rounded-2xl p-5 flex flex-col">
+                        <div class="flex items-center justify-between mb-4">
+                            <div>
+                                <h3 class="text-sm font-semibold text-white flex items-center gap-2">
+                                    <i data-lucide="memory-stick" class="w-4 h-4 text-indigo-400"></i>
+                                    RAM-verbruik
+                                </h3>
+                                <p class="text-xs text-zinc-500 mt-0.5">Heap & V8 geheugenallocatie</p>
+                            </div>
+                            <div class="text-right font-mono">
+                                <div id="chart-ram-val" class="text-lg font-bold text-indigo-400">0 MB <span class="text-xs text-zinc-500 font-normal">/ 512 MB</span></div>
+                                <div id="chart-ram-peak" class="text-[11px] text-zinc-500">Piek: 0 MB</div>
+                            </div>
+                        </div>
+                        <div class="relative h-44 w-full bg-bg rounded-xl border border-borderSubtle overflow-hidden p-2">
+                            <canvas id="ram-chart" class="w-full h-full block"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- CPU Grafiek -->
+                    <div class="bg-panel border border-borderSubtle rounded-2xl p-5 flex flex-col">
+                        <div class="flex items-center justify-between mb-4">
+                            <div>
+                                <h3 class="text-sm font-semibold text-white flex items-center gap-2">
+                                    <i data-lucide="cpu" class="w-4 h-4 text-emerald-400"></i>
+                                    CPU-belasting
+                                </h3>
+                                <p class="text-xs text-zinc-500 mt-0.5">Reageert live op sandbox-commando's</p>
+                            </div>
+                            <div class="text-right font-mono">
+                                <div id="chart-cpu-val" class="text-lg font-bold text-emerald-400">0.0% <span class="text-xs text-zinc-500 font-normal">/ 200%</span></div>
+                                <div id="chart-net-io" class="text-[11px] text-zinc-500">Net I/O: 0 KB/s ↓ 0 KB/s ↑</div>
+                            </div>
+                        </div>
+                        <div class="relative h-44 w-full bg-bg rounded-xl border border-borderSubtle overflow-hidden p-2">
+                            <canvas id="cpu-chart" class="w-full h-full block"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Node Info & Recente Logs -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+                    <!-- Node Info -->
+                    <div class="bg-panel border border-borderSubtle rounded-2xl p-5 space-y-4">
+                        <h3 class="text-sm font-semibold text-white flex items-center gap-2">
+                            <i data-lucide="server" class="w-4 h-4 text-indigo-400"></i>
+                            Node & Container Info
+                        </h3>
+                        <div class="space-y-2.5 text-xs">
+                            <div class="flex justify-between py-1.5 border-b border-borderSubtle">
+                                <span class="text-zinc-500">Regio</span>
+                                <span class="text-zinc-200 font-medium">Amsterdam EU-West</span>
+                            </div>
+                            <div class="flex justify-between py-1.5 border-b border-borderSubtle">
+                                <span class="text-zinc-500">IP / Poort</span>
+                                <span class="font-mono text-zinc-200">185.224.19.42:25580</span>
+                            </div>
+                            <div class="flex justify-between py-1.5 border-b border-borderSubtle">
+                                <span class="text-zinc-500">Runtime</span>
+                                <span id="node-runtime-info" class="font-mono text-indigo-300">Node.js v20.11.0</span>
+                            </div>
+                            <div class="flex justify-between py-1.5 border-b border-borderSubtle">
+                                <span class="text-zinc-500">Framework</span>
+                                <span id="node-framework-info" class="text-zinc-200">Discord.js v14</span>
+                            </div>
+                            <div class="flex items-center justify-between pt-1">
+                                <span class="text-zinc-400">Auto-Restart bij crash</span>
+                                <label class="relative inline-flex items-center cursor-pointer">
+                                    <input type="checkbox" id="toggle-autorestart" checked class="sr-only peer">
+                                    <div class="w-9 h-5 bg-zinc-700 rounded-full peer peer-checked:bg-indigo-600 after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-full"></div>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Mini Console Preview -->
+                    <div class="lg:col-span-2 bg-panel border border-borderSubtle rounded-2xl p-5 flex flex-col">
+                        <div class="flex items-center justify-between mb-3">
+                            <h3 class="text-sm font-semibold text-white flex items-center gap-2">
+                                <i data-lucide="terminal" class="w-4 h-4 text-emerald-400"></i>
+                                Recente Activiteit
+                            </h3>
+                            <button onclick="switchView('console')" class="text-xs text-indigo-400 hover:text-indigo-300">Open volledige console →</button>
+                        </div>
+                        <div id="dash-mini-logs" class="flex-1 bg-bg rounded-xl border border-borderSubtle p-3 font-mono text-xs space-y-1.5 overflow-y-auto max-h-48">
+                            <!-- Dynamisch gespiegeld met console -->
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ================================================================ -->
+            <!-- VIEW 2: AI BOT BUILDER & SCRIPT IDE PANEL                        -->
+            <!-- ================================================================ -->
+            <section id="view-ide" class="view-section hidden h-full flex flex-col lg:flex-row overflow-hidden">
+                <!-- Links: File Explorer -->
+                <div class="w-full lg:w-56 shrink-0 bg-panel border-b lg:border-b-0 lg:border-r border-borderSubtle flex flex-col max-h-48 lg:max-h-full">
+                    <div class="p-3 border-b border-borderSubtle flex items-center justify-between">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Bestanden</span>
+                        <button onclick="openNewFileModal()" class="p-1 rounded hover:bg-zinc-800 text-indigo-400 transition" title="Nieuw script aanmaken">
+                            <i data-lucide="file-plus" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                    <div id="file-explorer-list" class="flex-1 overflow-y-auto p-2 space-y-0.5 text-xs font-mono">
+                        <!-- Dynamisch gevuld -->
+                    </div>
+                </div>
+
+                <!-- Midden: Code Editor -->
+                <div class="flex-1 flex flex-col min-w-0 bg-bg border-b lg:border-b-0 lg:border-r border-borderSubtle min-h-[300px]">
+                    <!-- Tabbladen & Editor Acties -->
+                    <div class="h-11 bg-panel border-b border-borderSubtle px-3 flex items-center justify-between gap-2 overflow-x-auto">
+                        <div id="editor-tabs" class="flex items-center gap-1 text-xs font-mono shrink-0">
+                            <!-- Actief tabblad -->
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button onclick="saveCurrentFile()" class="px-2.5 py-1 rounded-md bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-medium flex items-center gap-1 transition">
+                                <i data-lucide="save" class="w-3.5 h-3.5 text-indigo-400"></i>
+                                <span>Opslaan</span>
+                            </button>
+                            <button onclick="copyCurrentFile()" class="px-2.5 py-1 rounded-md bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-medium flex items-center gap-1 transition">
+                                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                                <span class="hidden sm:inline">Kopieer</span>
+                            </button>
+                            <button onclick="reloadBotFromIDE()" class="px-2.5 py-1 rounded-md bg-emerald-500/15 hover:bg-emerald-500 text-emerald-400 hover:text-white text-xs font-medium flex items-center gap-1 transition">
+                                <i data-lucide="play" class="w-3.5 h-3.5"></i>
+                                <span>Herlaad Bot</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Editor Body met regelnummers -->
+                    <div class="flex-1 flex overflow-hidden relative">
+                        <div id="editor-line-numbers" class="line-numbers w-11 shrink-0 bg-panel/60 border-r border-borderSubtle text-right pr-2.5 py-3 text-xs text-zinc-600 overflow-hidden">1</div>
+                        <textarea id="code-editor" spellcheck="false" class="code-editor-area flex-1 bg-bg text-zinc-200 p-3 text-xs sm:text-[13px] focus:outline-none resize-none overflow-auto whitespace-pre"></textarea>
+                    </div>
+                </div>
+
+                <!-- Rechts: AI Bot Architect Chat (Gemini API) -->
+                <div class="w-full lg:w-80 xl:w-96 shrink-0 bg-panel flex flex-col h-80 lg:h-full">
+                    <div class="p-3 border-b border-borderSubtle flex items-center justify-between">
+                        <div class="flex items-center gap-2">
+                            <div class="w-6 h-6 rounded-md bg-indigo-500/20 text-indigo-400 flex items-center justify-center">
+                                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-xs font-semibold text-white">AI Bot Architect</h3>
+                                <span class="text-[10px] text-zinc-500">Gemini AI • Schrijft direct scripts</span>
+                            </div>
+                        </div>
+                        <span class="text-[10px] px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 font-mono">v3-flash</span>
+                    </div>
+
+                    <!-- 1-Klik Sjablonen -->
+                    <div class="p-2.5 border-b border-borderSubtle flex gap-1.5 overflow-x-auto shrink-0">
+                        <button onclick="triggerQuickPrompt('Maak een uitgebreid giveaway commando /giveaway met prijs en winnaar')" class="shrink-0 px-2.5 py-1 rounded-full bg-bg hover:bg-indigo-500/20 border border-borderSubtle text-[11px] text-zinc-300 hover:text-indigo-300 transition">🎉 Giveaway</button>
+                        <button onclick="triggerQuickPrompt('Voeg een /welcome commando toe met een luxe welkomst-embed en auto-rol')" class="shrink-0 px-2.5 py-1 rounded-full bg-bg hover:bg-indigo-500/20 border border-borderSubtle text-[11px] text-zinc-300 hover:text-indigo-300 transition">👋 Welkomst & Rollen</button>
+                        <button onclick="triggerQuickPrompt('Maak een /poll commando waarmee leden kunnen stemmen met reacties')" class="shrink-0 px-2.5 py-1 rounded-full bg-bg hover:bg-indigo-500/20 border border-borderSubtle text-[11px] text-zinc-300 hover:text-indigo-300 transition">📊 Poll Systeem</button>
+                        <button onclick="triggerQuickPrompt('Maak een /serverinfo commando dat alle server statistieken toont')" class="shrink-0 px-2.5 py-1 rounded-full bg-bg hover:bg-indigo-500/20 border border-borderSubtle text-[11px] text-zinc-300 hover:text-indigo-300 transition">🛡️ Serverinfo</button>
+                    </div>
+
+                    <!-- Chat Berichten -->
+                    <div id="ai-chat-messages" class="flex-1 overflow-y-auto p-3 space-y-3 text-xs">
+                        <div class="bg-bg border border-borderSubtle rounded-xl p-3 text-zinc-300 leading-relaxed">
+                            <strong class="text-indigo-400 block mb-1">KODEX AI Architect</strong>
+                            Beschrijf welke functie of slash-commando je wilt toevoegen. Ik schrijf de code, sla het bestand op in je project en registreer het commando direct in de <strong>Live Bot Sandbox</strong>!
+                        </div>
+                    </div>
+
+                    <!-- Chat Invoer -->
+                    <form id="ai-chat-form" class="p-3 border-t border-borderSubtle flex gap-2">
+                        <input id="ai-chat-input" type="text" placeholder="Bijv. Maak een /giveaway commando..." class="flex-1 bg-bg border border-borderSubtle rounded-xl px-3 py-2 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-indigo-500">
+                        <button id="ai-chat-submit" type="submit" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white transition flex items-center justify-center">
+                            <i data-lucide="send" class="w-4 h-4"></i>
+                        </button>
+                    </form>
+                </div>
+            </section>
+
+            <!-- ================================================================ -->
+            <!-- VIEW 3: WERKENDE LIVE BOT SANDBOX (DISCORD SIMULATOR)            -->
+            <!-- ================================================================ -->
+            <section id="view-sandbox" class="view-section hidden h-full flex flex-col overflow-hidden">
+                <!-- Optionele Webhook Test Balk -->
+                <div class="bg-panel border-b border-borderSubtle px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div class="flex items-center gap-2">
+                        <span class="font-semibold text-zinc-200">Discord Test-Server</span>
+                        <span id="sandbox-bot-badge" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-zinc-800 text-zinc-400">Bot Offline</span>
+                    </div>
+                    <div class="flex items-center gap-2 flex-1 max-w-md justify-end">
+                        <input id="webhook-url-input" type="url" placeholder="Optioneel: Echte Discord Webhook URL plakken..." class="flex-1 bg-bg border border-borderSubtle rounded-lg px-2.5 py-1 text-[11px] text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:border-indigo-500">
+                        <button onclick="sendRealWebhookTest()" class="px-2.5 py-1 rounded-lg bg-indigo-600/20 hover:bg-indigo-600 text-indigo-300 hover:text-white border border-indigo-500/30 text-[11px] font-medium transition shrink-0">
+                            Test Webhook
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Discord Interface -->
+                <div class="flex-1 flex overflow-hidden bg-discordBg">
+                    <!-- Kanalen Zijbalk -->
+                    <div class="w-48 sm:w-56 shrink-0 bg-discordSidebar border-r border-black/20 flex flex-col hidden sm:flex">
+                        <div class="h-12 px-4 flex items-center justify-between border-b border-black/20 font-semibold text-sm text-white">
+                            <span>KODEX Test Server</span>
+                            <i data-lucide="chevron-down" class="w-4 h-4 text-zinc-400"></i>
+                        </div>
+                        <div class="p-2 space-y-0.5 flex-1 overflow-y-auto" id="sandbox-channels">
+                            <div class="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-zinc-400">Tekstkanalen</div>
+                            <button onclick="switchSandboxChannel('algemeen')" data-ch="algemeen" class="ch-btn w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-sm text-zinc-300 hover:bg-white/5 transition">
+                                <span class="text-zinc-400">#</span> algemeen
+                            </button>
+                            <button onclick="switchSandboxChannel('bot-commandos')" data-ch="bot-commandos" class="ch-btn w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-sm bg-white/10 text-white font-medium transition">
+                                <span class="text-zinc-400">#</span> bot-commando's
+                            </button>
+                            <button onclick="switchSandboxChannel('tickets')" data-ch="tickets" class="ch-btn w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-sm text-zinc-300 hover:bg-white/5 transition">
+                                <span class="text-zinc-400">#</span> tickets
+                            </button>
+                            <button onclick="switchSandboxChannel('mod-logs')" data-ch="mod-logs" class="ch-btn w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-sm text-zinc-300 hover:bg-white/5 transition">
+                                <span class="text-zinc-400">#</span> mod-logs
+                            </button>
+                        </div>
+                        <!-- Gebruiker Profielbalk -->
+                        <div class="p-2.5 bg-[#232428] flex items-center justify-between">
+                            <div class="flex items-center gap-2">
+                                <div class="w-8 h-8 rounded-full bg-indigo-500 flex items-center justify-center text-white font-bold text-xs">M</div>
+                                <div class="leading-tight">
+                                    <div class="text-xs font-semibold text-white">Melvin</div>
+                                    <div id="sandbox-user-bal" class="text-[10px] text-emerald-400 font-mono">€1.250</div>
+                                </div>
+                            </div>
+                            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                        </div>
+                    </div>
+
+                    <!-- Chat Venster -->
+                    <div class="flex-1 flex flex-col min-w-0">
+                        <!-- Kanaal Header -->
+                        <div class="h-12 px-4 border-b border-black/20 flex items-center justify-between bg-discordBg shrink-0">
+                            <div class="flex items-center gap-2">
+                                <span class="text-zinc-400 font-bold text-lg">#</span>
+                                <span id="sandbox-channel-title" class="font-semibold text-white text-sm">bot-commando's</span>
+                            </div>
+                            <!-- Snelle Commando Chips -->
+                            <div class="hidden md:flex items-center gap-1.5">
+                                <button onclick="runQuickSandboxCmd('/help')" class="px-2 py-1 rounded bg-black/20 hover:bg-indigo-500/30 text-[11px] font-mono text-indigo-300 transition">/help</button>
+                                <button onclick="runQuickSandboxCmd('/ping')" class="px-2 py-1 rounded bg-black/20 hover:bg-indigo-500/30 text-[11px] font-mono text-indigo-300 transition">/ping</button>
+                                <button onclick="runQuickSandboxCmd('/daily')" class="px-2 py-1 rounded bg-black/20 hover:bg-indigo-500/30 text-[11px] font-mono text-indigo-300 transition">/daily</button>
+                                <button onclick="runQuickSandboxCmd('/ticket Hulp nodig met mijn bestelling')" class="px-2 py-1 rounded bg-black/20 hover:bg-indigo-500/30 text-[11px] font-mono text-indigo-300 transition">/ticket</button>
+                                <button onclick="runQuickSandboxCmd('/ask Geef 3 tips voor een goede Discord server')" class="px-2 py-1 rounded bg-black/20 hover:bg-indigo-500/30 text-[11px] font-mono text-emerald-300 transition">/ask</button>
+                            </div>
+                        </div>
+
+                        <!-- Offline Waarschuwingsbalk -->
+                        <div id="sandbox-offline-banner" class="bg-amber-500/15 border-b border-amber-500/30 px-4 py-2.5 flex items-center justify-between gap-3 text-xs text-amber-200">
+                            <div class="flex items-center gap-2">
+                                <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-400 shrink-0"></i>
+                                <span>De bot staat momenteel op <strong>OFFLINE</strong> en reageert niet op commando's.</span>
+                            </div>
+                            <button onclick="powerAction('start')" class="px-3 py-1 rounded-md bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-semibold transition shrink-0">
+                                Start Bot
+                            </button>
+                        </div>
+
+                        <!-- Berichten Lijst -->
+                        <div id="sandbox-messages" class="flex-1 overflow-y-auto p-4 space-y-4">
+                            <!-- Dynamisch gevuld -->
+                        </div>
+
+                        <!-- Invoerbalk -->
+                        <form id="sandbox-form" class="p-3 sm:p-4 pt-0 shrink-0">
+                            <div class="bg-discordInput rounded-xl px-3.5 py-2.5 flex items-center gap-3 border border-white/5 focus-within:border-indigo-500/50 transition">
+                                <button type="button" onclick="runQuickSandboxCmd('/help')" class="text-zinc-400 hover:text-white transition" title="Toon alle commando's">
+                                    <i data-lucide="plus-circle" class="w-5 h-5"></i>
+                                </button>
+                                <input id="sandbox-input" type="text" autocomplete="off" placeholder="Typ een commando (bijv. /help, /balance, /ticket, /ask ...)" class="flex-1 bg-transparent text-sm text-zinc-100 placeholder:text-zinc-400 focus:outline-none">
+                                <button type="submit" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium transition">
+                                    Verstuur
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ================================================================ -->
+            <!-- VIEW 4: LIVE CONSOLE & TERMINAL                                  -->
+            <!-- ================================================================ -->
+            <section id="view-console" class="view-section hidden h-full flex flex-col p-4 sm:p-6 overflow-hidden">
+                <div class="flex items-center justify-between mb-3">
+                    <div>
+                        <h2 class="text-lg font-bold text-white flex items-center gap-2">
+                            <i data-lucide="terminal" class="w-5 h-5 text-emerald-400"></i>
+                            Live Server Console
+                        </h2>
+                        <p class="text-xs text-zinc-400">Typ commando's zoals <code class="text-indigo-300">help</code>, <code class="text-indigo-300">status</code>, <code class="text-indigo-300">ram</code>, <code class="text-indigo-300">reload</code>, <code class="text-indigo-300">sim-error</code> of <code class="text-indigo-300">clear</code>.</p>
+                    </div>
+                    <button onclick="clearConsole()" class="px-3 py-1.5 rounded-lg bg-panel hover:bg-zinc-800 border border-borderSubtle text-xs text-zinc-300 transition">
+                        Leeg Console
+                    </button>
+                </div>
+
+                <div class="flex-1 bg-[#050507] border border-borderSubtle rounded-2xl flex flex-col overflow-hidden">
+                    <div id="console-output" class="flex-1 overflow-y-auto p-4 font-mono text-xs space-y-1.5">
+                        <!-- Dynamisch gevuld -->
+                    </div>
+                    <form id="console-form" class="border-t border-borderSubtle bg-panel p-2.5 flex items-center gap-2">
+                        <span class="font-mono text-emerald-400 text-xs font-bold pl-2">root@kodex:~$</span>
+                        <input id="console-input" type="text" autocomplete="off" placeholder="Typ een server commando..." class="flex-1 bg-transparent font-mono text-xs text-white placeholder:text-zinc-600 focus:outline-none">
+                        <button type="submit" class="px-3 py-1 rounded-md bg-zinc-800 hover:bg-indigo-600 text-xs text-zinc-200 transition">Uitvoeren</button>
+                    </form>
+                </div>
+            </section>
+
+            <!-- ================================================================ -->
+            <!-- VIEW 5: INSTELLINGEN, SECRETS & 1-KLIK EXPORT                    -->
+            <!-- ================================================================ -->
+            <section id="view-settings" class="view-section hidden h-full overflow-y-auto p-4 sm:p-6 space-y-6">
+                <div>
+                    <h2 class="text-xl font-bold text-white">Instellingen, Secrets & Export</h2>
+                    <p class="text-xs sm:text-sm text-zinc-400 mt-1">Beheer je <code class="text-indigo-300">.env</code> omgevingsvariabelen en download je volledige bot om lokaal of op een VPS te draaien.</p>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Secrets (.env) -->
+                    <div class="bg-panel border border-borderSubtle rounded-2xl p-5 space-y-4">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-sm font-semibold text-white flex items-center gap-2">
+                                <i data-lucide="key-round" class="w-4 h-4 text-indigo-400"></i>
+                                Environment Secrets (.env)
+                            </h3>
+                            <span class="text-[11px] text-emerald-400 font-mono">Versleuteld</span>
+                        </div>
+                        <div class="space-y-3" id="env-fields-container">
+                            <!-- Dynamisch gegenereerd -->
+                        </div>
+                        <button onclick="saveEnvSettings()" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition">
+                            Secrets Opslaan & Synchroniseren met .env
+                        </button>
+                    </div>
+
+                    <!-- Export & Deployment -->
+                    <div class="bg-panel border border-borderSubtle rounded-2xl p-5 space-y-4 flex flex-col justify-between">
+                        <div class="space-y-4">
+                            <h3 class="text-sm font-semibold text-white flex items-center gap-2">
+                                <i data-lucide="package" class="w-4 h-4 text-emerald-400"></i>
+                                1-Klik Bot Export & Lokaal Draaien
+                            </h3>
+                            <p class="text-xs text-zinc-400 leading-relaxed">
+                                Download alle bestanden van <strong id="export-bot-name" class="text-white">NovaGuard Pro</strong> inclusief <code class="text-indigo-300">package.json</code>, commando's en een stap-voor-stap <code class="text-indigo-300">README.txt</code>.
+                            </p>
+                            <div class="bg-bg border border-borderSubtle rounded-xl p-3.5 font-mono text-xs text-zinc-300 space-y-1.5">
+                                <div class="text-zinc-500"># Snelstart op je eigen PC of VPS:</div>
+                                <div>$ npm install</div>
+                                <div>$ node index.js</div>
+                            </div>
+                        </div>
+                        <div class="space-y-2 pt-2">
+                            <button onclick="exportCompleteBot()" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold flex items-center justify-center gap-2 transition">
+                                <i data-lucide="download" class="w-4 h-4"></i>
+                                <span>Download Complete Bot Bundel (.txt / scripts)</span>
+                            </button>
+                            <button onclick="downloadReadme()" class="w-full py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-medium transition">
+                                Download alleen README.txt instructies
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- ==================== MODAL: NIEUWE BOT MAKEN ==================== -->
+    <div id="new-bot-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+        <div class="bg-panel border border-borderSubtle rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-bold text-white">Nieuwe Bot Aanmaken</h3>
+                <button onclick="closeModal('new-bot-modal')" class="text-zinc-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form id="new-bot-form" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-zinc-400 mb-1">Bot Naam</label>
+                    <input id="new-bot-name" type="text" required placeholder="Bijv. TicketMaster Pro" class="w-full bg-bg border border-borderSubtle rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-400 mb-1">Platform & Runtime</label>
+                    <select id="new-bot-type" class="w-full bg-bg border border-borderSubtle rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+                        <option value="discord-js">Discord.js v14 (Node.js 20)</option>
+                        <option value="discord-py">Discord.py (Python 3.12)</option>
+                        <option value="fivem-lua">FiveM Script (Lua 5.4)</option>
+                        <option value="minecraft-java">Minecraft Paper Plugin (Java 21)</option>
+                    </select>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('new-bot-modal')" class="px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs text-zinc-300">Annuleren</button>
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white">Bot Aanmaken</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: NIEUW SCRIPT BESTAND ==================== -->
+    <div id="new-file-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+        <div class="bg-panel border border-borderSubtle rounded-2xl max-w-sm w-full p-6 space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-bold text-white">Nieuw Script Aanmaken</h3>
+                <button onclick="closeModal('new-file-modal')" class="text-zinc-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form id="new-file-form" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-zinc-400 mb-1">Bestandsnaam (bijv. commands/giveaway.js)</label>
+                    <input id="new-file-name" type="text" required placeholder="commands/custom.js" class="w-full bg-bg border border-borderSubtle rounded-xl px-3.5 py-2.5 text-sm font-mono text-white focus:outline-none focus:border-indigo-500">
+                </div>
+                <div class="flex justify-end gap-2">
+                    <button type="button" onclick="closeModal('new-file-modal')" class="px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs text-zinc-300">Annuleren</button>
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white">Aanmaken</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== TOAST NOTIFICATIE ==================== -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-3 transition-all duration-300">
+        <div class="bg-panel border border-indigo-500/40 text-zinc-100 px-4 py-2.5 rounded-xl shadow-2xl flex items-center gap-2.5 text-xs font-medium">
+            <span class="w-2 h-2 rounded-full bg-indigo-400"></span>
+            <span id="toast-msg">Opgeslagen</span>
+        </div>
+    </div>
+
+    <!-- ==================== JAVASCRIPT APPLICATIE LOGICA ==================== -->
+    <script>
+        // ==================== 1. GEMINI API HELPER (MET EXPONENTIAL BACKOFF) ====================
+        const GEMINI_API_KEY = "";
+        const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${GEMINI_API_KEY}`;
+
+        async function callGeminiAPI(userPrompt, systemPrompt, jsonMode = false) {
+            const payload = {
+                contents: [{ parts: [{ text: userPrompt }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] }
+            };
+            if (jsonMode) {
+                payload.generationConfig = { responseMimeType: "application/json" };
+            }
+
+            let delay = 1000;
+            for (let attempt = 0; attempt < 3; attempt++) {
+                try {
+                    const res = await fetch(GEMINI_URL, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                    const data = await res.json();
+                    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (text) return text;
+                } catch (err) {
+                    if (attempt < 2) {
+                        await new Promise(r => setTimeout(r, delay));
+                        delay *= 2;
+                    }
+                }
+            }
+            return null;
+        }
+
+        // ==================== 2. STANDAARD PROJECTEN & SCRIPTS ====================
+        function createNovaGuardFiles() {
+            return {
+                'index.js': `// NovaGuard Pro — Hoofdbestand (Discord.js v14)\nconst { Client, GatewayIntentBits, Collection } = require('discord.js');\nrequire('dotenv').config();\n\nconst client = new Client({\n  intents: [\n    GatewayIntentBits.Guilds,\n    GatewayIntentBits.GuildMessages,\n    GatewayIntentBits.MessageContent\n  ]\n});\n\nclient.commands = new Collection();\n\nclient.once('ready', () => {\n  console.log(\`[ONLINE] \${client.user.tag} is verbonden met Discord Gateway!\`);\n});\n\nclient.on('interactionCreate', async (interaction) => {\n  if (!interaction.isChatInputCommand()) return;\n  const cmd = client.commands.get(interaction.commandName);\n  if (cmd) await cmd.execute(interaction);\n});\n\nclient.login(process.env.DISCORD_TOKEN);`,
+                'commands/help.js': `// Commando: /help\nmodule.exports = {\n  name: 'help',\n  description: 'Toont alle beschikbare bot commando\\'s en categorieën.',\n  reply: 'Gebruik een van de actieve slash-commando\\'s in deze server!',\n  async execute(interaction) {\n    await interaction.reply({ content: this.reply, ephemeral: true });\n  }\n};`,
+                'commands/moderation.js': `// Commando: /warn, /clear, /kick\nmodule.exports = {\n  name: 'warn',\n  description: 'Geeft een gebruiker een officiële waarschuwing en logt in #mod-logs.',\n  async execute(interaction) {\n    const target = interaction.options.getUser('gebruiker');\n    const reason = interaction.options.getString('reden') || 'Geen reden opgegeven';\n    await interaction.reply(\`⚠️ \${target} is gewaarschuwd: \${reason}\`);\n  }\n};`,
+                'commands/ticket.js': `// Commando: /ticket\nmodule.exports = {\n  name: 'ticket',\n  description: 'Opent een nieuw support-ticket met interactieve knoppen.',\n  async execute(interaction) {\n    const reason = interaction.options.getString('reden') || 'Algemene support';\n    await interaction.reply(\`🎫 Ticket aangemaakt voor: \${reason}\`);\n  }\n};`,
+                'commands/economy.js': `// Commando: /balance, /daily, /shop, /buy\nmodule.exports = {\n  name: 'balance',\n  description: 'Bekijk je huidige saldo of claim je dagelijkse beloning met /daily.',\n  async execute(interaction) {\n    await interaction.reply('💰 Je huidige saldo wordt opgehaald...');\n  }\n};`,
+                'config.json': `{\n  "botName": "NovaGuard Pro",\n  "embedColor": "#6366f1",\n  "logChannel": "mod-logs",\n  "ticketCategory": "Support Tickets",\n  "dailyReward": 250\n}`,
+                'package.json': `{\n  "name": "novaguard-pro",\n  "version": "2.4.0",\n  "main": "index.js",\n  "scripts": {\n    "start": "node index.js"\n  },\n  "dependencies": {\n    "discord.js": "^14.15.3",\n    "dotenv": "^16.4.5"\n  }\n}`,
+                '.env': `DISCORD_TOKEN=MTI5NDg1NjM0OTAxMjM0NTY3OA.G8xK2p.KODEX_DEMO_TOKEN\nCLIENT_ID=1294856349012345678\nGUILD_ID=987654321098765432\nPREFIX=/`
+            };
+        }
+
+        // ==================== 3. APPLICATIE STATE ====================
+        const state = {
+            activeView: 'dashboard',
+            activeBotId: 'bot-novaguard',
+            activeFile: 'index.js',
+            activeChannel: 'bot-commandos',
+            bots: [
+                {
+                    id: 'bot-novaguard',
+                    name: 'NovaGuard Pro',
+                    type: 'discord-js',
+                    runtime: 'Node.js 20',
+                    framework: 'Discord.js v14',
+                    status: 'OFFLINE', // OFFLINE, STARTING, ONLINE
+                    uptimeSec: 0,
+                    ramMB: 0,
+                    ramPeakMB: 0,
+                    cpuPct: 0,
+                    pingMs: 0,
+                    cmdsRun: 0,
+                    servers: 3,
+                    ramHistory: Array(40).fill(0),
+                    cpuHistory: Array(40).fill(0),
+                    files: createNovaGuardFiles(),
+                    customCommands: {} // Dynamisch geparsede / AI-gegenereerde commando's
+                }
+            ],
+            sandbox: {
+                balance: 1250,
+                dailyClaimed: false,
+                warnings: [],
+                ticketCounter: 101,
+                shop: [
+                    { id: 'vip', name: 'VIP Rol', price: 500, desc: 'Exclusieve paarse VIP-badge in de server' },
+                    { id: 'kleur', name: 'Custom Kleur', price: 300, desc: 'Kies je eigen naamkleur' },
+                    { id: 'boost', name: 'XP Booster (2x)', price: 750, desc: 'Dubbele XP voor 24 uur' }
+                ],
+                channels: {
+                    'algemeen': [
+                        { author: 'Systeem', isBot: true, time: '20:10', text: 'Welkom in #algemeen! Ga naar #bot-commando\'s om NovaGuard Pro te testen.' }
+                    ],
+                    'bot-commandos': [
+                        { author: 'NovaGuard Pro', isBot: true, time: '20:15', embed: { title: '🤖 Welkom in de KODEX Live Sandbox', desc: 'Klik op **Start** in de bovenbalk om mij online te brengen. Typ daarna `/help`, `/ping`, `/daily`, `/shop`, `/ticket` of `/ask [vraag]`!', color: '#6366f1' } }
+                    ],
+                    'tickets': [
+                        { author: 'Systeem', isBot: true, time: '20:10', text: 'Nieuwe tickets uit `/ticket` verschijnen hier.' }
+                    ],
+                    'mod-logs': [
+                        { author: 'Systeem', isBot: true, time: '20:10', text: 'Moderatie-acties (`/warn`, `/kick`, `/clear`) worden hier automatisch gelogd.' }
+                    ]
+                }
+            },
+            logs: []
+        };
+
+        function getActiveBot() {
+            return state.bots.find(b => b.id === state.activeBotId) || state.bots[0];
+        }
+
+        // ==================== 4. INITIALISATIE ====================
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            addLog('INFO', 'KODEX.AI Control Panel geïnitialiseerd (Node: Amsterdam EU-West).');
+            addLog('INFO', 'Project "NovaGuard Pro" geladen. Druk op [Start] om de bot te activeren.');
+
+            renderBotSwitcher();
+            syncHeaderAndDashboard();
+            renderFileExplorer();
+            openFileInEditor('index.js');
+            renderSandboxMessages();
+            renderEnvSettings();
+            setupListeners();
+
+            // Start 1-seconde telemetry loop
+            setInterval(telemetryTick, 1000);
+        });
+
+        function setupListeners() {
+            // Mobile sidebar
+            document.getElementById('mobile-sidebar-btn').addEventListener('click', toggleMobileSidebar);
+
+            // Code editor line numbers sync
+            const editor = document.getElementById('code-editor');
+            editor.addEventListener('input', () => {
+                updateLineNumbers();
+                const bot = getActiveBot();
+                bot.files[state.activeFile] = editor.value;
+                updateStorageKPI();
+            });
+            editor.addEventListener('scroll', () => {
+                document.getElementById('editor-line-numbers').scrollTop = editor.scrollTop;
+            });
+
+            // AI Chat Form
+            document.getElementById('ai-chat-form').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const input = document.getElementById('ai-chat-input');
+                const prompt = input.value.trim();
+                if (!prompt) return;
+                input.value = '';
+                await handleAIChatPrompt(prompt);
+            });
+
+            // Sandbox Form
+            document.getElementById('sandbox-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const input = document.getElementById('sandbox-input');
+                const text = input.value.trim();
+                if (!text) return;
+                input.value = '';
+                handleSandboxUserMessage(text);
+            });
+
+            // Console Form
+            document.getElementById('console-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const input = document.getElementById('console-input');
+                const cmd = input.value.trim();
+                if (!cmd) return;
+                input.value = '';
+                handleConsoleCommand(cmd);
+            });
+
+            // New Bot Form
+            document.getElementById('new-bot-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const name = document.getElementById('new-bot-name').value.trim();
+                const type = document.getElementById('new-bot-type').value;
+                if (!name) return;
+                createNewBot(name, type);
+                document.getElementById('new-bot-name').value = '';
+                closeModal('new-bot-modal');
+            });
+
+            // New File Form
+            document.getElementById('new-file-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const filename = document.getElementById('new-file-name').value.trim();
+                if (!filename) return;
+                const bot = getActiveBot();
+                if (!bot.files[filename]) {
+                    const cmdName = filename.split('/').pop().replace(/\.(js|py|lua|java)$/, '');
+                    bot.files[filename] = `// Nieuw script: ${filename}\nmodule.exports = {\n  name: '${cmdName}',\n  description: 'Aangepast commando ${cmdName}',\n  reply: '✅ Commando /${cmdName} werkt perfect!'\n};`;
+                    parseDynamicCommands(bot);
+                    renderFileExplorer();
+                    openFileInEditor(filename);
+                    addLog('INFO', `Nieuw bestand aangemaakt: ${filename}`);
+                    showToast(`Bestand ${filename} aangemaakt`);
+                }
+                document.getElementById('new-file-name').value = '';
+                closeModal('new-file-modal');
+            });
+
+            window.addEventListener('resize', () => {
+                drawLineChart('ram-chart', getActiveBot().ramHistory, 512, '#6366f1', 'rgba(99, 102, 241, 0.22)');
+                drawLineChart('cpu-chart', getActiveBot().cpuHistory, 100, '#10b981', 'rgba(16, 185, 129, 0.22)');
+            });
+        }
+
+        // ==================== 5. NAVIGATIE & UI HELPERS ====================
+        function switchView(viewId) {
+            state.activeView = viewId;
+            document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
+            const target = document.getElementById(`view-${viewId}`);
+            if (target) target.classList.remove('hidden');
+
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                const active = btn.dataset.view === viewId;
+                btn.classList.toggle('bg-indigo-500/15', active);
+                btn.classList.toggle('text-indigo-300', active);
+                btn.classList.toggle('border-indigo-500/25', active);
+                btn.classList.toggle('text-zinc-400', !active);
+                btn.classList.toggle('border-transparent', !active);
+            });
+
+            if (viewId === 'dashboard') {
+                setTimeout(() => {
+                    const bot = getActiveBot();
+                    drawLineChart('ram-chart', bot.ramHistory, 512, '#6366f1', 'rgba(99, 102, 241, 0.22)');
+                    drawLineChart('cpu-chart', bot.cpuHistory, 100, '#10b981', 'rgba(16, 185, 129, 0.22)');
+                }, 40);
+            }
+            if (viewId === 'settings') renderEnvSettings();
+            if (window.innerWidth < 1024) closeMobileSidebar();
+        }
+
+        function toggleMobileSidebar() {
+            const sb = document.getElementById('left-sidebar');
+            const bd = document.getElementById('sidebar-backdrop');
+            sb.classList.toggle('-translate-x-full');
+            bd.classList.toggle('hidden');
+        }
+        function closeMobileSidebar() {
+            document.getElementById('left-sidebar').classList.add('-translate-x-full');
+            document.getElementById('sidebar-backdrop').classList.add('hidden');
+        }
+
+        function openNewBotModal() {
+            const m = document.getElementById('new-bot-modal');
+            m.classList.remove('hidden'); m.classList.add('flex');
+        }
+        function openNewFileModal() {
+            const m = document.getElementById('new-file-modal');
+            m.classList.remove('hidden'); m.classList.add('flex');
+        }
+        function closeModal(id) {
+            const m = document.getElementById(id);
+            m.classList.add('hidden'); m.classList.remove('flex');
+        }
+
+        let toastTimer;
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = msg;
+            t.classList.remove('opacity-0', 'translate-y-3');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => t.classList.add('opacity-0', 'translate-y-3'), 2600);
+        }
+
+        // ==================== 6. MULTI-BOT BEHEER & POWER CONTROLS ====================
+        function createNewBot(name, type) {
+            const map = {
+                'discord-js': { runtime: 'Node.js 20', framework: 'Discord.js v14', main: 'index.js', code: `// ${name} (Discord.js v14)\nconsole.log('${name} gestart!');` },
+                'discord-py': { runtime: 'Python 3.12', framework: 'discord.py 2.3', main: 'main.py', code: `# ${name} (discord.py)\nimport discord\nprint("${name} gestart!")` },
+                'fivem-lua': { runtime: 'Lua 5.4', framework: 'FiveM QBCore/ESX', main: 'server.lua', code: `-- ${name} FiveM Resource\nprint("^2[${name}] Resource geladen!^7")` },
+                'minecraft-java': { runtime: 'Java 21', framework: 'PaperMC 1.21', main: 'Main.java', code: `// ${name} Paper Plugin\npublic class Main {\n  public static void main(String[] args) { System.out.println("${name} geladen!"); }\n}` }
+            };
+            const cfg = map[type] || map['discord-js'];
+            const id = 'bot-' + Date.now();
+            const files = {};
+            files[cfg.main] = cfg.code;
+            files['.env'] = `DISCORD_TOKEN=KODEX_TOKEN_${Math.floor(1000+Math.random()*9000)}\nCLIENT_ID=123456789012345678\nGUILD_ID=987654321098765432\nPREFIX=/`;
+
+            state.bots.push({
+                id, name, type, runtime: cfg.runtime, framework: cfg.framework,
+                status: 'OFFLINE', uptimeSec: 0, ramMB: 0, ramPeakMB: 0, cpuPct: 0, pingMs: 0, cmdsRun: 0, servers: 1,
+                ramHistory: Array(40).fill(0), cpuHistory: Array(40).fill(0),
+                files, customCommands: {}
+            });
+            selectBot(id);
+            addLog('INFO', `Nieuwe bot aangemaakt: "${name}" (${cfg.framework}).`);
+            showToast(`Bot "${name}" aangemaakt!`);
+        }
+
+        function selectBot(botId) {
+            state.activeBotId = botId;
+            const bot = getActiveBot();
+            const firstFile = Object.keys(bot.files)[0];
+            renderBotSwitcher();
+            syncHeaderAndDashboard();
+            renderFileExplorer();
+            openFileInEditor(firstFile);
+            renderEnvSettings();
+        }
+
+        function renderBotSwitcher() {
+            const list = document.getElementById('bot-switcher-list');
+            list.innerHTML = state.bots.map(b => {
+                const active = b.id === state.activeBotId;
+                const dotColor = b.status === 'ONLINE' ? 'bg-emerald-400' : (b.status === 'STARTING' ? 'bg-amber-400' : 'bg-zinc-600');
+                return `
+                    <button onclick="selectBot('${b.id}')" class="w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-left text-xs transition ${active ? 'bg-zinc-800 text-white border border-zinc-700' : 'text-zinc-400 hover:bg-zinc-800/50 hover:text-zinc-200 border border-transparent'}">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="w-2 h-2 rounded-full shrink-0 ${dotColor}"></span>
+                            <span class="truncate font-medium">${b.name}</span>
+                        </div>
+                        <span class="text-[10px] font-mono text-zinc-500 shrink-0">${b.runtime.split(' ')[0]}</span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function powerAction(action) {
+            const bot = getActiveBot();
+            if (action === 'start') {
+                if (bot.status === 'ONLINE') return showToast('Bot draait al!');
+                bot.status = 'STARTING';
+                syncHeaderAndDashboard();
+                renderBotSwitcher();
+                addLog('INFO', `Container voor ${bot.name} (${bot.runtime}) wordt opgestart...`);
+                setTimeout(() => {
+                    bot.status = 'ONLINE';
+                    bot.ramMB = 128 + Math.floor(Math.random() * 24);
+                    bot.ramPeakMB = Math.max(bot.ramPeakMB, bot.ramMB);
+                    bot.cpuPct = 8.5;
+                    bot.pingMs = 18 + Math.floor(Math.random() * 14);
+                    parseDynamicCommands(bot);
+                    syncHeaderAndDashboard();
+                    renderBotSwitcher();
+                    addLog('INFO', `[READY] ${bot.name} is ONLINE! Gateway ping: ${bot.pingMs}ms.`);
+                    showToast(`${bot.name} is nu ONLINE!`);
+                }, 900);
+            } else if (action === 'restart') {
+                addLog('WARN', `Herstarten van ${bot.name} aangevraagd...`);
+                bot.status = 'OFFLINE';
+                bot.uptimeSec = 0;
+                syncHeaderAndDashboard();
+                setTimeout(() => powerAction('start'), 600);
+            } else if (action === 'stop' || action === 'kill') {
+                bot.status = 'OFFLINE';
+                bot.uptimeSec = 0;
+                bot.ramMB = 0;
+                bot.cpuPct = 0;
+                bot.pingMs = 0;
+                syncHeaderAndDashboard();
+                renderBotSwitcher();
+                addLog(action === 'kill' ? 'ERR' : 'WARN', `${bot.name} is ${action === 'kill' ? 'geforceerd gestopt (SIGKILL)' : 'netjes afgesloten (SIGTERM)'}.`);
+                showToast(`${bot.name} is gestopt`);
+            }
+        }
+
+        function optimizeRam() {
+            const bot = getActiveBot();
+            if (bot.status !== 'ONLINE') return showToast('Start de bot eerst om RAM te optimaliseren.');
+            const saved = Math.floor(18 + Math.random() * 22);
+            bot.ramMB = Math.max(82, bot.ramMB - saved);
+            addLog('INFO', `Garbage Collector uitgevoerd: ${saved} MB RAM vrijgemaakt.`);
+            showToast(`${saved} MB RAM vrijgemaakt!`);
+        }
+
+        function clearCache() {
+            addLog('INFO', 'Tijdelijke bot-cache en module-buffers geleegd.');
+            showToast('Cache succesvol geleegd');
+        }
+
+        // ==================== 7. TELEMETRY LOOP & CANVAS GRAFIEKEN ====================
+        function telemetryTick() {
+            const bot = getActiveBot();
+            if (bot.status === 'ONLINE') {
+                bot.uptimeSec++;
+                // Realistische RAM & CPU fluctuatie
+                bot.ramMB = Math.max(88, Math.min(480, Math.round(bot.ramMB + (Math.random() - 0.48) * 6)));
+                bot.ramPeakMB = Math.max(bot.ramPeakMB, bot.ramMB);
+                bot.cpuPct = Math.max(1.2, Math.min(95, Number((bot.cpuPct * 0.72 + (2.5 + Math.random() * 5.5) * 0.28).toFixed(1))));
+                bot.pingMs = Math.max(14, Math.min(58, Math.round(bot.pingMs + (Math.random() - 0.5) * 4)));
+            } else {
+                bot.ramMB = 0;
+                bot.cpuPct = 0;
+                bot.pingMs = 0;
+            }
+
+            bot.ramHistory.push(bot.ramMB);
+            if (bot.ramHistory.length > 40) bot.ramHistory.shift();
+            bot.cpuHistory.push(bot.cpuPct);
+            if (bot.cpuHistory.length > 40) bot.cpuHistory.shift();
+
+            syncHeaderAndDashboard();
+            if (state.activeView === 'dashboard') {
+                drawLineChart('ram-chart', bot.ramHistory, 512, '#6366f1', 'rgba(99, 102, 241, 0.22)');
+                drawLineChart('cpu-chart', bot.cpuHistory, 100, '#10b981', 'rgba(16, 185, 129, 0.22)');
+            }
+        }
+
+        function triggerCpuSpike(amount = 22) {
+            const bot = getActiveBot();
+            if (bot.status === 'ONLINE') {
+                bot.cpuPct = Math.min(96, Number((bot.cpuPct + amount).toFixed(1)));
+                bot.ramMB = Math.min(490, bot.ramMB + Math.floor(Math.random() * 8 + 2));
+                bot.cmdsRun++;
+            }
+        }
+
+        function formatUptime(sec) {
+            const h = String(Math.floor(sec / 3600)).padStart(2, '0');
+            const m = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
+            const s = String(sec % 60).padStart(2, '0');
+            return `${h}:${m}:${s}`;
+        }
+
+        function updateStorageKPI() {
+            const bot = getActiveBot();
+            let bytes = 0;
+            Object.values(bot.files).forEach(content => { bytes += new Blob([content]).size; });
+            const kb = (bytes / 1024).toFixed(1);
+            document.getElementById('kpi-storage').textContent = `${kb} KB`;
+        }
+
+        function syncHeaderAndDashboard() {
+            const bot = getActiveBot();
+            const isOnline = bot.status === 'ONLINE';
+            const isStarting = bot.status === 'STARTING';
+
+            // Header
+            document.getElementById('header-bot-name').textContent = bot.name;
+            document.getElementById('header-runtime-badge').textContent = bot.runtime;
+            document.getElementById('dash-bot-title').textContent = bot.name;
+            document.getElementById('export-bot-name').textContent = bot.name;
+            document.getElementById('node-runtime-info').textContent = bot.runtime;
+            document.getElementById('node-framework-info').textContent = bot.framework;
+
+            const pill = document.getElementById('header-status-pill');
+            const dot = document.getElementById('header-status-dot');
+            const txt = document.getElementById('header-status-text');
+            const dashBadge = document.getElementById('dash-status-badge');
+            const sbBadge = document.getElementById('sandbox-bot-badge');
+            const offlineBanner = document.getElementById('sandbox-offline-banner');
+
+            txt.textContent = bot.status;
+            dashBadge.textContent = bot.status;
+            sbBadge.textContent = isOnline ? 'Bot Online' : (isStarting ? 'Starten...' : 'Bot Offline');
+
+            if (isOnline) {
+                pill.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30';
+                dot.className = 'w-2 h-2 rounded-full bg-emerald-400 status-pulse';
+                dashBadge.className = 'text-xs px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-medium';
+                sbBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-400';
+                offlineBanner.classList.add('hidden');
+            } else if (isStarting) {
+                pill.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/30';
+                dot.className = 'w-2 h-2 rounded-full bg-amber-400 status-pulse';
+                dashBadge.className = 'text-xs px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/30 font-medium';
+                sbBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/15 text-amber-400';
+                offlineBanner.classList.remove('hidden');
+            } else {
+                pill.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-zinc-800 text-zinc-400 border border-zinc-700';
+                dot.className = 'w-2 h-2 rounded-full bg-zinc-500';
+                dashBadge.className = 'text-xs px-2.5 py-0.5 rounded-full bg-zinc-800 text-zinc-400 border border-zinc-700 font-medium';
+                sbBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-semibold bg-zinc-800 text-zinc-400';
+                offlineBanner.classList.remove('hidden');
+            }
+
+            // Telemetry Numbers
+            document.getElementById('mini-ram').textContent = `${bot.ramMB} MB`;
+            document.getElementById('mini-cpu').textContent = `${bot.cpuPct.toFixed(1)}%`;
+            document.getElementById('sidebar-ping').textContent = isOnline ? `${bot.pingMs} ms` : '-- ms';
+            document.getElementById('sidebar-ram-bar').style.width = `${Math.min(100, (bot.ramMB / 512) * 100)}%`;
+            document.getElementById('sidebar-ram-text').textContent = `${bot.ramMB} / 512 MB`;
+
+            document.getElementById('kpi-uptime').textContent = formatUptime(bot.uptimeSec);
+            document.getElementById('kpi-ping').textContent = isOnline ? `${bot.pingMs} ms` : '-- ms';
+            document.getElementById('kpi-cmds').textContent = bot.cmdsRun;
+            document.getElementById('kpi-servers').textContent = `${bot.servers} actieve servers`;
+            updateStorageKPI();
+
+            document.getElementById('chart-ram-val').innerHTML = `${bot.ramMB} MB <span class="text-xs text-zinc-500 font-normal">/ 512 MB</span>`;
+            document.getElementById('chart-ram-peak').textContent = `Piek: ${bot.ramPeakMB} MB`;
+            document.getElementById('chart-cpu-val').innerHTML = `${bot.cpuPct.toFixed(1)}% <span class="text-xs text-zinc-500 font-normal">/ 200%</span>`;
+            const netIn = isOnline ? (2.1 + Math.random() * 6.5).toFixed(1) : '0.0';
+            const netOut = isOnline ? (1.4 + Math.random() * 4.2).toFixed(1) : '0.0';
+            document.getElementById('chart-net-io').textContent = `Net I/O: ${netIn} KB/s ↓ ${netOut} KB/s ↑`;
+        }
+
+        function drawLineChart(canvasId, data, maxVal, strokeColor, fillColor) {
+            const canvas = document.getElementById(canvasId);
+            if (!canvas) return;
+            const rect = canvas.parentElement.getBoundingClientRect();
+            if (rect.width <= 0 || rect.height <= 0) return;
+            canvas.width = rect.width - 16;
+            canvas.height = rect.height - 16;
+
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width, h = canvas.height;
+            ctx.clearRect(0, 0, w, h);
+
+            // Grid lijnen
+            ctx.strokeStyle = '#1f1f25';
+            ctx.lineWidth = 1;
+            for (let i = 1; i <= 3; i++) {
+                const y = (h / 4) * i;
+                ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+            }
+
+            if (data.length < 2) return;
+            const stepX = w / (data.length - 1);
+
+            ctx.beginPath();
+            data.forEach((val, idx) => {
+                const x = idx * stepX;
+                const y = h - (Math.min(maxVal, val) / maxVal) * (h - 10) - 4;
+                if (idx === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            });
+            ctx.strokeStyle = strokeColor;
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // Vulling onder lijn
+            ctx.lineTo(w, h);
+            ctx.lineTo(0, h);
+            ctx.closePath();
+            ctx.fillStyle = fillColor;
+            ctx.fill();
+        }
+
+        // ==================== 8. IDE: FILE EXPLORER, EDITOR & PARSER ====================
+        function renderFileExplorer() {
+            const bot = getActiveBot();
+            const list = document.getElementById('file-explorer-list');
+            list.innerHTML = Object.keys(bot.files).map(fname => {
+                const active = fname === state.activeFile;
+                const icon = fname.endsWith('.json') ? 'braces' : (fname === '.env' ? 'key' : 'file-code');
+                return `
+                    <div class="group flex items-center justify-between px-2 py-1.5 rounded-lg cursor-pointer transition ${active ? 'bg-indigo-500/15 text-indigo-300' : 'text-zinc-400 hover:bg-zinc-800/60 hover:text-zinc-200'}" onclick="openFileInEditor('${fname}')">
+                        <div class="flex items-center gap-2 truncate">
+                            <i data-lucide="${icon}" class="w-3.5 h-3.5 shrink-0"></i>
+                            <span class="truncate">${fname}</span>
+                        </div>
+                        ${fname !== 'index.js' && fname !== '.env' ? `<button onclick="event.stopPropagation(); deleteFile('${fname}')" class="opacity-0 group-hover:opacity-100 text-zinc-500 hover:text-rose-400 p-0.5"><i data-lucide="trash" class="w-3 h-3"></i></button>` : ''}
+                    </div>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        function openFileInEditor(fname) {
+            const bot = getActiveBot();
+            if (!bot.files[fname]) return;
+            state.activeFile = fname;
+            const editor = document.getElementById('code-editor');
+            editor.value = bot.files[fname];
+            document.getElementById('editor-tabs').innerHTML = `
+                <span class="px-3 py-1 rounded-md bg-bg border border-borderSubtle text-indigo-300 flex items-center gap-1.5">
+                    <i data-lucide="file-code" class="w-3.5 h-3.5"></i> ${fname}
+                </span>`;
+            updateLineNumbers();
+            renderFileExplorer();
+        }
+
+        function updateLineNumbers() {
+            const lines = document.getElementById('code-editor').value.split('\n').length;
+            let nums = '';
+            for (let i = 1; i <= lines; i++) nums += i + '\n';
+            document.getElementById('editor-line-numbers').textContent = nums;
+        }
+
+        function saveCurrentFile() {
+            const bot = getActiveBot();
+            bot.files[state.activeFile] = document.getElementById('code-editor').value;
+            parseDynamicCommands(bot);
+            updateStorageKPI();
+            addLog('INFO', `Bestand opgeslagen: ${state.activeFile}`);
+            showToast(`${state.activeFile} opgeslagen!`);
+        }
+
+        function copyCurrentFile() {
+            const editor = document.getElementById('code-editor');
+            editor.select();
+            document.execCommand('copy');
+            showToast('Code gekopieerd naar klembord!');
+        }
+
+        function deleteFile(fname) {
+            const bot = getActiveBot();
+            delete bot.files[fname];
+            const next = Object.keys(bot.files)[0];
+            openFileInEditor(next);
+            parseDynamicCommands(bot);
+            addLog('WARN', `Bestand verwijderd: ${fname}`);
+            showToast(`${fname} verwijderd`);
+        }
+
+        function reloadBotFromIDE() {
+            saveCurrentFile();
+            const bot = getActiveBot();
+            if (bot.status === 'ONLINE') {
+                powerAction('restart');
+            } else {
+                powerAction('start');
+            }
+        }
+
+        // Dynamische Script Parser: herkent nieuwe commando's uit de IDE voor de Sandbox!
+        function parseDynamicCommands(bot) {
+            bot.customCommands = {};
+            Object.entries(bot.files).forEach(([fname, code]) => {
+                if (!fname.endsWith('.js') && !fname.endsWith('.py')) return;
+                const nameMatch = code.match(/name\s*[:=]\s*['"`]([a-zA-Z0-9_-]+)['"`]/);
+                const descMatch = code.match(/description\s*[:=]\s*['"`]([^'"`]+)['"`]/);
+                const replyMatch = code.match(/reply\s*[:=]\s*['"`]([^'"`]+)['"`]/);
+                if (nameMatch) {
+                    const cmdName = nameMatch[1].toLowerCase();
+                    if (!['help', 'ping', 'balance', 'daily', 'shop', 'buy', 'ticket', 'warn', 'clear', 'kick', 'ask'].includes(cmdName)) {
+                        bot.customCommands[cmdName] = {
+                            name: cmdName,
+                            description: descMatch ? descMatch[1] : `Aangepast commando uit ${fname}`,
+                            reply: replyMatch ? replyMatch[1] : `✅ Aangepast commando /${cmdName} uitgevoerd vanuit ${fname}!`
+                        };
+                    }
+                }
+            });
+        }
+
+        // ==================== 9. AI BOT ARCHITECT CHAT (GEMINI API) ====================
+        function triggerQuickPrompt(promptText) {
+            document.getElementById('ai-chat-input').value = promptText;
+            handleAIChatPrompt(promptText);
+        }
+
+        function appendAIChatBubble(role, html) {
+            const box = document.getElementById('ai-chat-messages');
+            const div = document.createElement('div');
+            div.className = role === 'user'
+                ? 'bg-indigo-600/20 border border-indigo-500/30 rounded-xl p-3 text-indigo-100 ml-6'
+                : 'bg-bg border border-borderSubtle rounded-xl p-3 text-zinc-300 leading-relaxed mr-2';
+            div.innerHTML = html;
+            box.appendChild(div);
+            box.scrollTop = box.scrollHeight;
+            return div;
+        }
+
+        async function handleAIChatPrompt(prompt) {
+            appendAIChatBubble('user', prompt);
+            const loading = appendAIChatBubble('ai', `<span class="text-indigo-400 animate-pulse">⚡ KODEX AI genereert script & registreert commando...</span>`);
+
+            const bot = getActiveBot();
+            const sysPrompt = `Je bent de KODEX.AI Bot Architect. De gebruiker bouwt een ${bot.framework} (${bot.runtime}) bot genaamd "${bot.name}".
+Antwoord ALTIJD in strikt geldig JSON met exact deze velden:
+{
+  "explanation": "Korte Nederlandse uitleg (max 2 zinnen)",
+  "filename": "commands/naam.js",
+  "commandName": "naam",
+  "commandDescription": "Korte beschrijving",
+  "sandboxReply": "Het antwoord dat de bot geeft als iemand /naam typt in de test-server",
+  "code": "Volledige, schone, werkende code voor het bestand"
+}`;
+
+            const raw = await callGeminiAPI(prompt, sysPrompt, true);
+            loading.remove();
+
+            let parsed = null;
+            if (raw) {
+                try {
+                    parsed = JSON.parse(raw.replace(/```json|```/g, '').trim());
+                } catch (e) { parsed = null; }
+            }
+
+            // Betrouwbare fallback als de API offline/geblokkeerd is
+            if (!parsed || !parsed.code) {
+                const lower = prompt.toLowerCase();
+                let cmd = 'custom';
+                let reply = '✨ Jouw nieuwe AI-commando is succesvol uitgevoerd!';
+                if (lower.includes('giveaway')) { cmd = 'giveaway'; reply = '🎉 **GIVEAWAY GESTART!** Reageer met 🎉 om kans te maken op **Discord Nitro (1 Maand)**! Winnaar wordt over 24u gekozen.'; }
+                else if (lower.includes('welcome') || lower.includes('welkom')) { cmd = 'welcome'; reply = '👋 **Welkom in de server!** Je hebt automatisch de rol `@Lid` ontvangen. Bekijk `#algemeen` om te starten!'; }
+                else if (lower.includes('poll')) { cmd = 'poll'; reply = '📊 **NIEUWE POLL:** Wat moeten we als volgende bouwen? Stem met 👍 of 👎!'; }
+                else if (lower.includes('serverinfo')) { cmd = 'serverinfo'; reply = '🛡️ **Server Info:** KODEX Test Server • 142 Leden • 4 Kanalen • Boost Level 2'; }
+
+                parsed = {
+                    explanation: `Ik heb het commando <code>/${cmd}</code> voor je geschreven, opgeslagen in <code>commands/${cmd}.js</code> en direct geactiveerd in de Live Bot Sandbox!`,
+                    filename: `commands/${cmd}.js`,
+                    commandName: cmd,
+                    commandDescription: `AI-gegenereerd commando voor /${cmd}`,
+                    sandboxReply: reply,
+                    code: `// Gegenereerd door KODEX.AI\nmodule.exports = {\n  name: '${cmd}',\n  description: 'AI-gegenereerd commando voor /${cmd}',\n  reply: '${reply.replace(/'/g, "\\'")}',\n  async execute(interaction) {\n    await interaction.reply({ content: this.reply });\n  }\n};`
+                };
+            }
+
+            bot.files[parsed.filename] = parsed.code;
+            bot.customCommands[parsed.commandName.toLowerCase()] = {
+                name: parsed.commandName.toLowerCase(),
+                description: parsed.commandDescription || 'AI Commando',
+                reply: parsed.sandboxReply || `✅ /${parsed.commandName} uitgevoerd!`
+            };
+
+            renderFileExplorer();
+            openFileInEditor(parsed.filename);
+            updateStorageKPI();
+            addLog('INFO', `[AI] Script gegenereerd: ${parsed.filename} (/${parsed.commandName})`);
+
+            appendAIChatBubble('ai', `
+                <strong class="text-emerald-400 block mb-1">✓ Script toegevoegd: ${parsed.filename}</strong>
+                <p>${parsed.explanation}</p>
+                <button onclick="switchView('sandbox'); runQuickSandboxCmd('/${parsed.commandName}')" class="mt-2.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-semibold transition">
+                    Test /${parsed.commandName} nu in Sandbox →
+                </button>
+            `);
+        }
+
+        // ==================== 10. WERKENDE LIVE BOT SANDBOX ====================
+        function switchSandboxChannel(ch) {
+            state.activeChannel = ch;
+            document.getElementById('sandbox-channel-title').textContent = ch === 'bot-commandos' ? "bot-commando's" : ch;
+            document.querySelectorAll('.ch-btn').forEach(b => {
+                const act = b.dataset.ch === ch;
+                b.classList.toggle('bg-white/10', act);
+                b.classList.toggle('text-white', act);
+                b.classList.toggle('font-medium', act);
+                b.classList.toggle('text-zinc-300', !act);
+            });
+            renderSandboxMessages();
+        }
+
+        function runQuickSandboxCmd(cmd) {
+            switchSandboxChannel('bot-commandos');
+            handleSandboxUserMessage(cmd);
+        }
+
+        function nowTime() {
+            const d = new Date();
+            return d.toTimeString().slice(0, 5);
+        }
+
+        function pushSandboxMsg(channel, msgObj) {
+            if (!state.sandbox.channels[channel]) state.sandbox.channels[channel] = [];
+            state.sandbox.channels[channel].push({ time: nowTime(), ...msgObj });
+            if (state.activeChannel === channel) renderSandboxMessages();
+        }
+
+        function renderSandboxMessages() {
+            const box = document.getElementById('sandbox-messages');
+            const msgs = state.sandbox.channels[state.activeChannel] || [];
+            document.getElementById('sandbox-user-bal').textContent = `€${state.sandbox.balance.toLocaleString('nl-NL')}`;
+
+            box.innerHTML = msgs.map((m, idx) => {
+                const avatar = m.isBot
+                    ? `<div class="w-9 h-9 rounded-full bg-indigo-600 flex items-center justify-center text-white shrink-0"><i data-lucide="bot" class="w-5 h-5"></i></div>`
+                    : `<div class="w-9 h-9 rounded-full bg-emerald-600 flex items-center justify-center text-white font-bold text-sm shrink-0">M</div>`;
+
+                let bodyHtml = m.text ? `<div class="text-sm text-zinc-200 mt-0.5 whitespace-pre-wrap">${m.text}</div>` : '';
+
+                if (m.embed) {
+                    const buttonsHtml = m.embed.buttons ? `<div class="flex flex-wrap gap-2 mt-3">${m.embed.buttons.map(btn =>
+                        `<button onclick="${btn.action}" class="px-3 py-1.5 rounded-md text-xs font-medium transition ${btn.style === 'danger' ? 'bg-rose-600 hover:bg-rose-500 text-white' : 'bg-indigo-600 hover:bg-indigo-500 text-white'}">${btn.label}</button>`
+                    ).join('')}</div>` : '';
+
+                    bodyHtml += `
+                        <div class="mt-2 max-w-lg bg-[#2b2d31] rounded-lg p-3.5 border-l-4" style="border-color: ${m.embed.color || '#6366f1'}">
+                            ${m.embed.title ? `<div class="font-semibold text-white text-sm mb-1">${m.embed.title}</div>` : ''}
+                            <div class="text-xs text-zinc-300 leading-relaxed whitespace-pre-wrap">${m.embed.desc}</div>
+                            ${buttonsHtml}
+                        </div>`;
+                }
+
+                return `
+                    <div class="flex items-start gap-3">
+                        ${avatar}
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center gap-2">
+                                <span class="font-semibold text-sm ${m.isBot ? 'text-indigo-300' : 'text-white'}">${m.author}</span>
+                                ${m.isBot ? `<span class="text-[10px] px-1.5 py-0.2 rounded bg-indigo-600 text-white font-semibold">APP</span>` : ''}
+                                <span class="text-[11px] text-zinc-500">${m.time}</span>
+                            </div>
+                            ${bodyHtml}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            lucide.createIcons();
+            box.scrollTop = box.scrollHeight;
+        }
+
+        async function handleSandboxUserMessage(text) {
+            const ch = state.activeChannel;
+            pushSandboxMsg(ch, { author: 'Melvin', isBot: false, text });
+
+            const bot = getActiveBot();
+            if (bot.status !== 'ONLINE') {
+                showToast('Start de bot eerst om commando\'s te testen!');
+                return;
+            }
+
+            if (!text.startsWith('/')) return;
+
+            triggerCpuSpike(18);
+            const parts = text.slice(1).trim().split(/\s+/);
+            const cmd = parts[0].toLowerCase();
+            const args = parts.slice(1);
+            addLog('CMD', `[#${ch}] Melvin voerde uit: ${text}`);
+
+            if (cmd === 'help') {
+                const customList = Object.values(bot.customCommands).map(c => `• \`/${c.name}\` — ${c.description}`).join('\n');
+                pushSandboxMsg(ch, {
+                    author: bot.name, isBot: true,
+                    embed: {
+                        title: `📘 ${bot.name} — Beschikbare Commando's`,
+                        color: '#6366f1',
+                        desc: `**Algemeen & AI**\n• \`/help\` — Toont dit overzicht\n• \`/ping\` — Live Discord Gateway latency\n• \`/ask [vraag]\` — Stel een vraag aan Gemini AI\n\n**Economy**\n• \`/balance\` — Bekijk je saldo\n• \`/daily\` — Claim €250 dagelijkse bonus\n• \`/shop\` & \`/buy [item]\` — Koop rollen & items\n\n**Support & Moderatie**\n• \`/ticket [reden]\` — Open een interactief ticket\n• \`/warn [@user] [reden]\` — Waarschuw een lid\n• \`/kick [@user]\` — Kick een lid\n• \`/clear [aantal]\` — Verwijder berichten` + (customList ? `\n\n**Zelfgemaakte / AI Commando's**\n${customList}` : '')
+                    }
+                });
+            } else if (cmd === 'ping') {
+                pushSandboxMsg(ch, {
+                    author: bot.name, isBot: true,
+                    embed: { title: '🏓 Pong!', color: '#10b981', desc: `Gateway Latency: **${bot.pingMs} ms**\nRAM-verbruik: **${bot.ramMB} MB** • CPU: **${bot.cpuPct}%**` }
+                });
+            } else if (cmd === 'balance' || cmd === 'bal') {
+                pushSandboxMsg(ch, {
+                    author: bot.name, isBot: true,
+                    embed: {
+                        title: '💰 Jouw Saldo', color: '#10b981',
+                        desc: `Huidig saldo van **Melvin**: **€${state.sandbox.balance.toLocaleString('nl-NL')}**`,
+                        buttons: [{ label: '🎁 Claim Daily (€250)', action: "runQuickSandboxCmd('/daily')" }]
+                    }
+                });
+            } else if (cmd === 'daily') {
+                if (state.sandbox.dailyClaimed) {
+                    pushSandboxMsg(ch, { author: bot.name, isBot: true, embed: { title: '⏳ Al geclaimd', color: '#f59e0b', desc: 'Je hebt je dagelijkse beloning vandaag al opgehaald!' } });
+                } else {
+                    state.sandbox.dailyClaimed = true;
+                    state.sandbox.balance += 250;
+                    pushSandboxMsg(ch, { author: bot.name, isBot: true, embed: { title: '🎉 Daily Geclaimd!', color: '#10b981', desc: `Je hebt **+€250** ontvangen! Nieuw saldo: **€${state.sandbox.balance.toLocaleString('nl-NL')}**.` } });
+                }
+            } else if (cmd === 'shop') {
+                const items = state.sandbox.shop.map(i => `• **${i.name}** (\`/buy ${i.id}\`) — **€${i.price}**\n  _${i.desc}_`).join('\n\n');
+                pushSandboxMsg(ch, { author: bot.name, isBot: true, embed: { title: '🛒 Server Winkel', color: '#6366f1', desc: items } });
+            } else if (cmd === 'buy') {
+                const itemId = (args[0] || '').toLowerCase();
+                const item = state.sandbox.shop.find(i => i.id === itemId);
+                if (!item) {
+                    pushSandboxMsg(ch, { author: bot.name, isBot: true, text: '❌ Item niet gevonden. Typ `/shop` om alle items te zien.' });
+                } else if (state.sandbox.balance < item.price) {
+                    pushSandboxMsg(ch, { author: bot.name, isBot: true, text: `❌ Onvoldoende saldo! Je hebt €${item.price} nodig.` });
+                } else {
+                    state.sandbox.balance -= item.price;
+                    pushSandboxMsg(ch, { author: bot.name, isBot: true, embed: { title: '✅ Aankoop Geslaagd!', color: '#10b981', desc: `Je hebt **${item.name}** gekocht voor **€${item.price}**. Resterend saldo: **€${state.sandbox.balance}**.` } });
+                }
+            } else if (cmd === 'ticket') {
+                const reason = args.join(' ') || 'Algemene ondersteuning';
+                const tId = state.sandbox.ticketCounter++;
+                const embedObj = {
+                    title: `🎫 Ticket #${tId} Geopend`, color: '#6366f1',
+                    desc: `**Aangemaakt door:** Melvin\n**Reden:** ${reason}\n\nEen medewerker helpt je zo snel mogelijk!`,
+                    buttons: [{ label: '🔒 Sluit Ticket', style: 'danger', action: `closeSandboxTicket(${tId})` }]
+                };
+                pushSandboxMsg(ch, { author: bot.name, isBot: true, embed: embedObj });
+                if (ch !== 'tickets') pushSandboxMsg('tickets', { author: bot.name, isBot: true, embed: embedObj });
+            } else if (cmd === 'warn' || cmd === 'kick') {
+                const target = args[0] || '@Lid';
+                const reason = args.slice(1).join(' ') || 'Overtreding van de serverregels';
+                const label = cmd === 'warn' ? 'Waarschuwing' : 'Kick';
+                pushSandboxMsg(ch, { author: bot.name, isBot: true, embed: { title: `⚠️ ${label} Uitgevoerd`, color: '#f43f5e', desc: `**Gebruiker:** ${target}\n**Reden:** ${reason}\n_Gelogd in #mod-logs_` } });
+                pushSandboxMsg('mod-logs', { author: bot.name, isBot: true, embed: { title: `🛡️ Mod-Log: ${label}`, color: '#f43f5e', desc: `**Moderator:** Melvin\n**Target:** ${target}\n**Reden:** ${reason}` } });
+            } else if (cmd === 'clear') {
+                const count = Math.min(20, parseInt(args[0], 10) || 5);
+                state.sandbox.channels[ch] = state.sandbox.channels[ch].slice(-1);
+                pushSandboxMsg(ch, { author: bot.name, isBot: true, text: `🧹 **${count}** berichten opgeruimd.` });
+            } else if (cmd === 'ask') {
+                const question = args.join(' ');
+                if (!question) {
+                    pushSandboxMsg(ch, { author: bot.name, isBot: true, text: 'Gebruik: `/ask [jouw vraag]`' });
+                    return;
+                }
+                pushSandboxMsg(ch, { author: bot.name, isBot: true, text: '🤖 _Even nadenken via Gemini AI..._' });
+                const answer = await callGeminiAPI(question, 'Je bent een behulpzame Discord bot genaamd NovaGuard Pro. Geef een kort, helder antwoord in het Nederlands (max 4 zinnen).');
+                state.sandbox.channels[ch].pop();
+                pushSandboxMsg(ch, {
+                    author: bot.name, isBot: true,
+                    embed: {
+                        title: `✨ AI Antwoord op: "${question}"`,
+                        color: '#6366f1',
+                        desc: answer || 'Ik kon de AI-server even niet bereiken, maar mijn lokale modules draaien op volle kracht!'
+                    }
+                });
+            } else if (bot.customCommands[cmd]) {
+                const custom = bot.customCommands[cmd];
+                pushSandboxMsg(ch, {
+                    author: bot.name, isBot: true,
+                    embed: { title: `⚡ /${custom.name}`, color: '#10b981', desc: custom.reply }
+                });
+            } else {
+                pushSandboxMsg(ch, { author: bot.name, isBot: true, text: `❓ Onbekend commando \`/${cmd}\`. Typ \`/help\` of maak dit commando aan via de **AI Bot Architect**!` });
+            }
+        }
+
+        function closeSandboxTicket(tId) {
+            pushSandboxMsg(state.activeChannel, {
+                author: getActiveBot().name, isBot: true,
+                embed: { title: `🔒 Ticket #${tId} Gesloten`, color: '#71717a', desc: 'Dit ticket is gearchiveerd door Melvin.' }
+            });
+            addLog('INFO', `Ticket #${tId} gesloten in sandbox.`);
+        }
+
+        async function sendRealWebhookTest() {
+            const url = document.getElementById('webhook-url-input').value.trim();
+            if (!url || !url.startsWith('https://discord.com/api/webhooks/')) {
+                showToast('Plak een geldige Discord Webhook URL!');
+                return;
+            }
+            try {
+                const bot = getActiveBot();
+                await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        username: bot.name,
+                        content: `🚀 **Testbericht vanuit KODEX.AI!**\nBot: \`${bot.name}\` (${bot.framework}) is succesvol gekoppeld.`
+                    })
+                });
+                addLog('INFO', 'Echt Discord Webhook testbericht verzonden!');
+                showToast('Bericht verzonden naar jouw Discord-server!');
+            } catch (err) {
+                showToast('Webhook verzenden mislukt (CORS of ongeldige URL).');
+            }
+        }
+
+        // ==================== 11. LIVE CONSOLE & TERMINAL ====================
+        function addLog(level, message) {
+            const ts = new Date().toTimeString().slice(0, 8);
+            const colors = { INFO: 'text-emerald-400', WARN: 'text-amber-400', ERR: 'text-rose-400', CMD: 'text-indigo-400' };
+            const line = `<div class="leading-relaxed"><span class="text-zinc-600">[${ts}]</span> <span class="${colors[level] || 'text-zinc-300'} font-semibold">[${level}]</span> <span class="text-zinc-300">${message}</span></div>`;
+            state.logs.push(line);
+            if (state.logs.length > 150) state.logs.shift();
+
+            const out = document.getElementById('console-output');
+            const mini = document.getElementById('dash-mini-logs');
+            if (out) { out.innerHTML = state.logs.join(''); out.scrollTop = out.scrollHeight; }
+            if (mini) { mini.innerHTML = state.logs.slice(-8).join(''); mini.scrollTop = mini.scrollHeight; }
+        }
+
+        function clearConsole() {
+            state.logs = [];
+            document.getElementById('console-output').innerHTML = '';
+            document.getElementById('dash-mini-logs').innerHTML = '';
+            addLog('INFO', 'Console geleegd.');
+        }
+
+        function handleConsoleCommand(cmd) {
+            addLog('CMD', `> ${cmd}`);
+            const c = cmd.toLowerCase();
+            const bot = getActiveBot();
+            if (c === 'help') addLog('INFO', 'Commando\'s: help, status, ram, reload, start, stop, clear, sim-error');
+            else if (c === 'status') addLog('INFO', `Bot: ${bot.name} | Status: ${bot.status} | Uptime: ${formatUptime(bot.uptimeSec)} | Ping: ${bot.pingMs}ms`);
+            else if (c === 'ram') addLog('INFO', `RAM: ${bot.ramMB} MB / 512 MB (Piek: ${bot.ramPeakMB} MB) | CPU: ${bot.cpuPct}%`);
+            else if (c === 'start') powerAction('start');
+            else if (c === 'stop') powerAction('stop');
+            else if (c === 'reload') powerAction('restart');
+            else if (c === 'clear') clearConsole();
+            else if (c === 'sim-error') {
+                addLog('ERR', 'UnhandledPromiseRejection: DiscordAPIError[50013]: Missing Permissions');
+                if (document.getElementById('toggle-autorestart').checked && bot.status === 'ONLINE') {
+                    addLog('WARN', 'Auto-Restart geactiveerd: container wordt hersteld...');
+                }
+            } else {
+                addLog('WARN', `Onbekend terminal commando: "${cmd}". Typ "help".`);
+            }
+        }
+
+        // ==================== 12. SECRETS (.ENV) & EXPORT ====================
+        function renderEnvSettings() {
+            const bot = getActiveBot();
+            const envText = bot.files['.env'] || '';
+            const pairs = envText.split('\n').filter(Boolean).map(line => {
+                const idx = line.indexOf('=');
+                return idx > -1 ? [line.slice(0, idx).trim(), line.slice(idx + 1).trim()] : [line, ''];
+            });
+
+            const container = document.getElementById('env-fields-container');
+            container.innerHTML = pairs.map(([key, val], i) => `
+                <div>
+                    <label class="block text-[11px] font-mono text-zinc-400 mb-1">${key}</label>
+                    <div class="flex gap-2">
+                        <input id="env-val-${i}" data-env-key="${key}" type="${key.includes('TOKEN') ? 'password' : 'text'}" value="${val}" class="env-input flex-1 bg-bg border border-borderSubtle rounded-xl px-3 py-2 text-xs font-mono text-white focus:outline-none focus:border-indigo-500">
+                        <button type="button" onclick="toggleEnvEye('env-val-${i}')" class="px-2.5 rounded-xl bg-bg border border-borderSubtle text-zinc-400 hover:text-white transition">
+                            <i data-lucide="eye" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function toggleEnvEye(id) {
+            const el = document.getElementById(id);
+            el.type = el.type === 'password' ? 'text' : 'password';
+        }
+
+        function saveEnvSettings() {
+            const bot = getActiveBot();
+            const lines = [];
+            document.querySelectorAll('.env-input').forEach(inp => {
+                lines.push(`${inp.dataset.envKey}=${inp.value}`);
+            });
+            bot.files['.env'] = lines.join('\n');
+            if (state.activeFile === '.env') openFileInEditor('.env');
+            addLog('INFO', '.env secrets opgeslagen en gesynchroniseerd.');
+            showToast('Secrets opgeslagen!');
+        }
+
+        function triggerDownload(filename, content) {
+            const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function exportCompleteBot() {
+            const bot = getActiveBot();
+            let bundle = `========================================================\n`;
+            bundle += `KODEX.AI — COMPLETE BOT EXPORT: ${bot.name}\n`;
+            bundle += `Runtime: ${bot.runtime} | Framework: ${bot.framework}\n`;
+            bundle += `========================================================\n\n`;
+            bundle += `INSTRUCTIES:\n1. Maak een map aan op je pc of VPS.\n2. Sla elk bestand hieronder op met de juiste bestandsnaam.\n3. Open een terminal en voer uit: npm install && node index.js\n\n`;
+
+            Object.entries(bot.files).forEach(([fname, code]) => {
+                bundle += `\n/* ================= BESTAND: ${fname} ================= */\n`;
+                bundle += code + `\n`;
+            });
+
+            triggerDownload(`${bot.name.toLowerCase().replace(/\s+/g, '-')}-kodex-export.txt`, bundle);
+            addLog('INFO', `Complete bot-bundel geëxporteerd voor "${bot.name}".`);
+            showToast('Bot-bundel gedownload!');
+        }
+
+        function downloadReadme() {
+            const bot = getActiveBot();
+            const readme = `KODEX.AI — Snelstart Handleiding voor ${bot.name}\n\n1. Installeer Node.js 20 (https://nodejs.org)\n2. Plaats al je bestanden in één map\n3. Vul je echte Discord Bot Token in bij .env\n4. Open terminal in de map en typ:\n   npm install\n   node index.js\n`;
+            triggerDownload('README.txt', readme);
+            showToast('README.txt gedownload!');
+        }
+    </script>
+</body>
+</html>
